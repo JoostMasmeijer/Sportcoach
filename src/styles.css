@@ -103,3 +103,18 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 3px sol
 .login form, .login p { width: 100%; }
 .login img { border-radius: 18px; }
 .error { color: var(--alert-fg); background: var(--alert-bg); padding: 10px 12px; border-radius: 10px; }
+
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+.zone-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; }
+.field.zone { font-weight: 500; font-size: 0.85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font: inherit; min-width: 48px; min-height: 44px; border-radius: 999px; padding: 0 14px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+}
+.chip.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.check { display: flex; gap: 12px; align-items: center; min-height: 44px; }
+.check input { width: 22px; height: 22px; min-height: 0; flex: none; }
+.btn.wide { width: 100%; margin-bottom: 12px; }
+.card .btn + .btn { margin-left: 0; }

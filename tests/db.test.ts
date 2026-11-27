@@ -12,6 +12,7 @@ let db: PGlite
 const SUPABASE_STUB = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
+  create schema extensions; create extension pgcrypto with schema extensions;
   create table auth.users (id uuid primary key, email text);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -30,7 +31,7 @@ beforeAll(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
   await db.exec(SUPABASE_STUB)
   const dir = 'supabase/migrations'
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql') && !f.includes('_cron')).sort()) {
     await db.exec(readFileSync(`${dir}/${f}`, 'utf8'))
   }
 })
@@ -76,6 +77,18 @@ describe('database schema', () => {
     const v = await as(A, 'select version, markdown from public.coach_profile_versions')
     expect(v.rows).toEqual([{ version: 1, markdown: 'v1' }])
     await expect(as(A, `delete from public.coach_profile_versions`)).rejects.toThrow()
+  })
+
+  it('keeps server-only functions away from the app', async () => {
+    await expect(as(A, `select public.srv_get_secret('x')`)).rejects.toThrow()
+    await expect(as(null, `select public.srv_create_oauth_state('${A}')`)).rejects.toThrow()
+    await db.exec('set role service_role')
+    const st = await db.query<{ s: string }>(`select public.srv_create_oauth_state('${A}') as s`)
+    const u = await db.query<{ u: string }>(`select public.srv_consume_oauth_state($1) as u`, [st.rows[0].s])
+    expect(u.rows[0].u).toBe(A)
+    const again = await db.query<{ u: string | null }>(`select public.srv_consume_oauth_state($1) as u`, [st.rows[0].s])
+    expect(again.rows[0].u).toBeNull() // single use
+    await db.exec('reset role')
   })
 
   it('only allows Monday as week start', async () => {

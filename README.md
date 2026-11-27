@@ -165,9 +165,69 @@ de app via **App (GitHub Pages)**, de database en functies via
 vinkje betekent dat het gelukt is. Wil je handmatig opnieuw uitrollen: kies de
 workflow onder **Actions** en klik **Run workflow**.
 
+## Polar koppelen (eenmalig)
+
+**A. Een Polar-"app" aanmaken** (zo weet Polar dat jouw Coach je data mag ophalen)
+
+1. Ga naar **admin.polaraccesslink.com** en log in met je gewone Polar Flow-account.
+2. Accepteer de voorwaarden en klik op **Create client** (of *Add client*).
+3. Vul in:
+   - *Application name*: `Coach (persoonlijk)`
+   - *Website / Contact*: je subdomein `https://coach.<jouwdomein>` en je eigen e-mailadres
+   - *Authorization callback domain / Redirect URL*:
+     `https://<project-ref>.supabase.co/functions/v1/polar-auth/callback`
+     (je project-ref uit stap 3 van de installatie)
+   - Vink bij de gegevens alles aan wat je wilt delen: in elk geval **trainingen
+     (exercises)**, **slaap (sleep)** en **Nightly Recharge**.
+4. Klik **Create**. Polar toont een **Client ID** en een **Client secret**.
+   Het secret is geheim: zet het direct in stap B en bewaar het in je wachtwoordmanager.
+
+**B. Sleutels in Supabase zetten**
+
+In Supabase: **Edge Functions → Secrets** (of *Project Settings → Edge Functions*),
+en voeg toe (*Add new secret*):
+
+| Key | Value |
+|---|---|
+| `POLAR_CLIENT_ID` | de Client ID van Polar |
+| `POLAR_CLIENT_SECRET` | het Client secret van Polar |
+| `APP_URL` | `https://coach.<jouwdomein>` (zonder `/` aan het eind) |
+
+**C. De dagelijkse sync aanzetten**
+
+De database roept elke ochtend de sync aan. Daarvoor heeft hij twee waarden nodig
+uit de *Vault* (de kluis van Supabase):
+
+1. Zoek in Supabase **Project Settings → API Keys → Secret keys** de sleutel
+   `default` en kopieer hem (begint met `sb_secret_…`). Deze sleutel is
+   **geheim**: plak hem nergens anders dan in de Vault.
+2. Ga naar **Integrations → Vault** (of *Database → Vault*) → **Add new secret**:
+   - *Name* `project_url` — *Secret* je Project URL (`https://xxxx.supabase.co`)
+   - *Name* `secret_key` — *Secret* de geheime sleutel uit stap 1
+
+**D. Uitrollen en koppelen**
+
+1. GitHub → **Actions → Backend (Supabase) → Run workflow** (en wacht op het groene vinkje).
+2. Open de app → **Instellingen → Koppel Polar**. Je gaat naar Polar Flow, logt in
+   en klikt op toestaan. Je komt vanzelf terug in de app met de melding
+   *Polar is gekoppeld*.
+3. Vul in dezelfde pagina je HRmax, zones, easy-hartslag, voetbaldagen en
+   locatie in en klik **Instellingen opslaan**.
+
+Goed om te weten:
+- Polar levert via deze koppeling alleen trainingen van **na het koppelen** en
+  maximaal **30 dagen** terug. Oudere trainingen komen uit de eenmalige import
+  van je Polar Flow-export.
+- Nieuwe trainingen komen binnen zodra je horloge synchroniseert met Polar Flow.
+  Mocht er een melding gemist worden, dan haalt de dagelijkse sync hem alsnog op.
+
 ## Polar-koppeling vernieuwen
 
-*(Volgt in mijlpaal 2.)*
+Een koppeling is ongeveer een jaar geldig. In **Instellingen → Polar-koppeling**
+zie je tot wanneer, en ruim van tevoren verschijnt een waarschuwing. Vernieuwen:
+klik **Ontkoppelen** en daarna **Koppel Polar**. Je opgeslagen trainingen blijven
+gewoon bewaard. Wil je de koppeling helemaal intrekken, dan kan dat ook in Polar
+Flow via *account.polar.com*.
 
 ## Alles exporteren
 

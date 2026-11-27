@@ -16,5 +16,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "supabase/functions/_shared/core", "vite.config.ts"]
+  "include": ["src", "tests", "supabase/functions/_shared/core", "vite.config.ts"]
 }

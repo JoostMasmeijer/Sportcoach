@@ -4,3 +4,13 @@ project_id = "sportcoach"
 
 [db]
 major_version = 17
+
+# Functions that check credentials themselves (Polar redirect/webhook, cron with secret key)
+[functions.polar-auth]
+verify_jwt = false
+
+[functions.polar-webhook]
+verify_jwt = false
+
+[functions.polar-sync]
+verify_jwt = false
