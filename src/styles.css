@@ -1,0 +1,105 @@
+:root {
+  --bg: #f6f7f6;
+  --surface: #ffffff;
+  --text: #15201e;
+  --muted: #5b6764;
+  --border: #e2e7e5;
+  --accent: #0f766e;
+  --accent-text: #ffffff;
+  --ok-bg: #e7f6ee; --ok-fg: #14532d; --ok-bar: #16a34a;
+  --warn-bg: #fdf3e1; --warn-fg: #713f12; --warn-bar: #d97706;
+  --alert-bg: #fdecec; --alert-fg: #7f1d1d; --alert-bar: #dc2626;
+  --info-bg: #eaf3f2; --info-fg: #134e4a; --info-bar: #0f766e;
+  --radius: 14px;
+  --tabbar-h: 64px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1416;
+    --surface: #132022;
+    --text: #e6efed;
+    --muted: #93a4a0;
+    --border: #233436;
+    --accent: #2dd4bf;
+    --accent-text: #04201d;
+    --ok-bg: #10291c; --ok-fg: #bbf7d0; --ok-bar: #22c55e;
+    --warn-bg: #2d2210; --warn-fg: #fde68a; --warn-bar: #f59e0b;
+    --alert-bg: #2e1414; --alert-fg: #fecaca; --alert-bar: #ef4444;
+    --info-bg: #0f2725; --info-fg: #99f6e4; --info-bar: #2dd4bf;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+h1 { font-size: 1.6rem; margin: 0.25rem 0 0.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
+a { color: var(--accent); }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.center { min-height: 100%; display: grid; place-items: center; padding: 24px; text-align: center; }
+
+.app { min-height: 100%; }
+.content {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) 16px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 24px);
+}
+
+.tabbar {
+  position: fixed; inset: auto 0 0 0;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 48px; color: var(--muted); text-decoration: none; font-size: 0.7rem;
+}
+.tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tab.active { color: var(--accent); font-weight: 600; }
+
+.bottom-line {
+  margin: 0 0 16px; padding: 12px 14px;
+  border-radius: var(--radius); border-left: 5px solid var(--info-bar);
+  background: var(--info-bg); color: var(--info-fg); font-weight: 600;
+}
+.bottom-line.tone-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bar); }
+.bottom-line.tone-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bar); }
+.bottom-line.tone-alert { background: var(--alert-bg); color: var(--alert-fg); border-color: var(--alert-bar); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 16px; margin-bottom: 12px;
+}
+
+.stack { display: grid; gap: 12px; }
+.field { display: grid; gap: 6px; font-weight: 600; font-size: 0.95rem; }
+input, select, textarea {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px; min-height: 48px; width: 100%;
+}
+input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
+
+.btn {
+  font: inherit; font-weight: 600; min-height: 48px; padding: 0 18px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+}
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--accent); }
+.btn:disabled { opacity: 0.6; }
+
+.login { max-width: 380px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 48px) 16px 32px; display: grid; gap: 16px; justify-items: center; }
+.login form, .login p { width: 100%; }
+.login img { border-radius: 18px; }
+.error { color: var(--alert-fg); background: var(--alert-bg); padding: 10px 12px; border-radius: 10px; }

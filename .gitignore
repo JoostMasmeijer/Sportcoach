@@ -1,0 +1,30 @@
+# Dependencies & build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local environment & secrets — never commit
+.env
+.env.*
+!.env.example
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+*.pem
+*.key
+
+# Personal data — never commit (public repo!)
+coachprofiel.md
+*.zip
+polar-export/
+export/
+exports/
+*.fit
+*.tcx
+*.gpx
+*.csv
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/

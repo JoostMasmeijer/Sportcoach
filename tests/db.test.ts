@@ -1,0 +1,85 @@
+// Runs the real migrations in an in-memory Postgres (PGlite) with a minimal
+// stand-in for Supabase's auth schema, then checks Row Level Security.
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { beforeAll, describe, expect, it } from 'vitest'
+
+const A = '00000000-0000-0000-0000-00000000000a'
+const B = '00000000-0000-0000-0000-00000000000b'
+let db: PGlite
+
+const SUPABASE_STUB = `
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated;
+  grant usage on schema public to anon, authenticated;
+  grant execute on function auth.uid() to anon, authenticated;
+  insert into auth.users values ('${A}', 'a@example.test'), ('${B}', 'b@example.test');
+`
+
+async function as(user: string | null, sql: string, params: unknown[] = []) {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${user ?? ''}', false); set role ${user ? 'authenticated' : 'anon'};`)
+  try { return await db.query(sql, params) } finally { await db.exec('reset role') }
+}
+
+beforeAll(async () => {
+  db = new PGlite({ extensions: { pgcrypto } })
+  await db.exec(SUPABASE_STUB)
+  const dir = 'supabase/migrations'
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(`${dir}/${f}`, 'utf8'))
+  }
+})
+
+describe('database schema', () => {
+  it('enables RLS on every public table', async () => {
+    const r = await db.query<{ relname: string }>(
+      `select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity`)
+    expect(r.rows).toEqual([])
+  })
+
+  it('isolates rows between users', async () => {
+    await as(A, `insert into public.shoes (name) values ('Fictieve schoen A')`)
+    await as(B, `insert into public.shoes (name) values ('Fictieve schoen B')`)
+    const a = await as(A, 'select name from public.shoes')
+    expect(a.rows).toEqual([{ name: 'Fictieve schoen A' }])
+    const upd = await as(B, `update public.shoes set name = 'gehackt' where name = 'Fictieve schoen A' returning id`)
+    expect(upd.rows).toEqual([])
+  })
+
+  it('refuses inserts for another user', async () => {
+    await expect(as(A, `insert into public.coach_notes (user_id, type, text) values ('${B}', 'advies', 'x')`)).rejects.toThrow()
+  })
+
+  it('gives anon no access at all', async () => {
+    await expect(as(null, 'select * from public.sessions')).rejects.toThrow()
+  })
+
+  it('keeps private schema unreachable for API roles', async () => {
+    await expect(as(A, 'select * from private.polar_tokens')).rejects.toThrow()
+  })
+
+  it('lets the app read but not write polar_link', async () => {
+    await expect(as(A, `insert into public.polar_link (polar_user_id) values (1)`)).rejects.toThrow()
+  })
+
+  it('keeps old coach profile versions', async () => {
+    await as(A, `insert into public.coach_profile (markdown) values ('v1')`)
+    await as(A, `update public.coach_profile set markdown = 'v2'`)
+    const p = await as(A, 'select version, markdown from public.coach_profile')
+    expect(p.rows).toEqual([{ version: 2, markdown: 'v2' }])
+    const v = await as(A, 'select version, markdown from public.coach_profile_versions')
+    expect(v.rows).toEqual([{ version: 1, markdown: 'v1' }])
+    await expect(as(A, `delete from public.coach_profile_versions`)).rejects.toThrow()
+  })
+
+  it('only allows Monday as week start', async () => {
+    await expect(as(A, `insert into public.week_plans (week_start) values ('2026-11-25')`)).rejects.toThrow()
+    await as(A, `insert into public.week_plans (week_start) values ('2026-11-23')`)
+  })
+})

@@ -1,0 +1,19 @@
+# Backup for the daily Supabase cron: free projects pause after a week without
+# activity. This makes one harmless request per week.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -o /dev/null -w "%{http_code}\n" \
+            "${{ vars.SUPABASE_URL }}/auth/v1/health" \
+            -H "apikey: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}"

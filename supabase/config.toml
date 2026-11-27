@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config. Auth settings (sign-ups off, site URL, e-mail
+# template) are set in the Supabase dashboard, see README.
+project_id = "sportcoach"
+
+[db]
+major_version = 17
