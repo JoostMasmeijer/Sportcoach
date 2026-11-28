@@ -25,7 +25,7 @@ export const admin: SupabaseClient = createClient(SUPABASE_URL, SECRET_KEY, {
 })
 
 /** Public origin of the app, e.g. https://coach.example.nl (Supabase secret APP_URL). */
-export const APP_URL = (Deno.env.get('APP_URL') ?? '').replace(/\/$/, '')
+export const APP_URL = (Deno.env.get('APP_URL') ?? '').trim().replace(/\/$/, '')
 
 export const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': APP_URL || '*',

@@ -5,8 +5,8 @@ const API = 'https://www.polaraccesslink.com'
 const AUTHORIZE = 'https://flow.polar.com/oauth2/authorization'
 const TOKEN = 'https://polarremote.com/v2/oauth2/token'
 
-const CLIENT_ID = Deno.env.get('POLAR_CLIENT_ID') ?? ''
-const CLIENT_SECRET = Deno.env.get('POLAR_CLIENT_SECRET') ?? ''
+const CLIENT_ID = (Deno.env.get('POLAR_CLIENT_ID') ?? '').trim() // trim: pasted values often carry newlines
+const CLIENT_SECRET = (Deno.env.get('POLAR_CLIENT_SECRET') ?? '').trim()
 const basic = () => 'Basic ' + btoa(`${CLIENT_ID}:${CLIENT_SECRET}`)
 
 export function polarConfigured() { return Boolean(CLIENT_ID && CLIENT_SECRET) }
