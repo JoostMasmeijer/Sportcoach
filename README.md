@@ -40,76 +40,23 @@ achtergrondfuncties.
 
 ## Eenmalige installatie
 
-Je doet dit één keer. Reken op ongeveer een uur. Werk de stappen in volgorde af.
+**Al gedaan (via de Supabase-API):** het Supabase-project in Frankfurt, alle
+tabellen met beveiliging, de dagelijkse sync, de achtergrondfuncties, en de
+inlog-instellingen: nieuwe aanmeldingen staan uit en je account bestaat al.
+De openbare Supabase-gegevens (adres en *publishable key*) staan in
+`.env.production`. Die zijn bedoeld om openbaar te zijn; de beveiliging zit in de
+database zelf.
 
-### Stap 1 — Supabase-project
+Wat je zelf nog doet:
 
-1. Ga naar **supabase.com** → **Start your project** en log in met GitHub.
-2. Klik **New project**:
-   - *Name*: `sportcoach`
-   - *Database password*: klik **Generate a password** en bewaar het in je
-     wachtwoordmanager. Je hebt het in stap 4 nodig.
-   - *Region*: **Central EU (Frankfurt)**
-   - *Plan*: **Free**
-3. Wacht tot het project klaar is (een paar minuten).
+### Stap 1 — GitHub Pages aanzetten
 
-### Stap 2 — Inloggen instellen in Supabase
+1. Ga naar je repository op github.com → **Settings → Pages**.
+2. Kies bij *Build and deployment → Source* de optie **GitHub Actions**.
+3. Ga naar **Actions → App (GitHub Pages) → Run workflow → Run workflow**.
+   Na een paar minuten staat de app op `https://<jouw-github-naam>.github.io/Sportcoach/`.
 
-1. **Authentication → Sign In / Providers**: zet **Allow new users to sign up**
-   **uit**. Niemand anders kan dan een account aanmaken.
-2. **Authentication → Users → Add user → Create new user**: vul je eigen
-   e-mailadres in, vink **Auto Confirm User** aan, laat het wachtwoord leeg en
-   klik **Create user**.
-3. **Authentication → Emails → Templates → Magic Link**: vervang de tekst door:
-
-   ```html
-   <h2>Inloggen bij Coach</h2>
-   <p>Je inlogcode is: <strong>{{ .Token }}</strong></p>
-   <p>Of tik op deze link als je in de browser zit: <a href="{{ .ConfirmationURL }}">inloggen</a></p>
-   ```
-
-   en klik **Save**. *Waarom?* Op een iPhone opent een link altijd in Safari,
-   niet in de app op je beginscherm. Met de code log je direct in de app in.
-4. **Authentication → URL Configuration**:
-   - *Site URL*: `https://coach.<jouwdomein>` (je eigen subdomein)
-   - *Redirect URLs*: voeg `https://coach.<jouwdomein>/**` toe.
-
-### Stap 3 — Sleutels opzoeken in Supabase
-
-Je hebt vier dingen nodig. Zet ze even in een notitie (niet in een chat):
-
-| Wat | Waar in Supabase | Geheim? |
-|---|---|---|
-| **Project URL** (`https://xxxx.supabase.co`) | Project Settings → Data API | nee |
-| **Project ref** (het `xxxx`-deel van die URL) | idem | nee |
-| **Publishable key** (`sb_publishable_…`) | Project Settings → API Keys | nee, beschermd door RLS |
-| **Access token** | klik rechtsboven op je avatar → **Account preferences → Access Tokens → Generate new token**, naam `github-deploy` | **ja** |
-
-### Stap 4 — Sleutels in GitHub zetten
-
-In je repository op github.com: **Settings → Secrets and variables → Actions**.
-
-Tabblad **Secrets** → **New repository secret** (geheim, niemand kan ze teruglezen):
-
-| Name | Value |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | het access token uit stap 3 |
-| `SUPABASE_DB_PASSWORD` | het databasewachtwoord uit stap 1 |
-
-Tabblad **Variables** → **New repository variable** (niet geheim):
-
-| Name | Value |
-|---|---|
-| `SUPABASE_URL` | de Project URL |
-| `SUPABASE_PROJECT_REF` | de project ref |
-| `SUPABASE_PUBLISHABLE_KEY` | de publishable key |
-
-### Stap 5 — GitHub Pages aanzetten
-
-1. In je repository: **Settings → Pages**.
-2. Bij *Build and deployment → Source* kies je **GitHub Actions**.
-
-### Stap 6 — Je eigen subdomein (TransIP)
+### Stap 2 — Je eigen subdomein (TransIP)
 
 Doe eerst **6a**: dat voorkomt dat iemand anders je subdomein op GitHub kan claimen.
 
@@ -146,16 +93,27 @@ Doe eerst **6a**: dat voorkomt dat iemand anders je subdomein op GitHub kan clai
 4. Zodra de controle groen is: vink **Enforce HTTPS** aan. (Is het vakje
    grijs, dan maakt GitHub nog een certificaat aan; probeer het later nog eens.)
 
-### Stap 7 — Eerste keer uitrollen
+### Stap 3 — Wachtwoord kiezen en de app op je iPhone zetten
 
-1. In je repository: **Actions** → links **Backend (Supabase)** → **Run workflow**.
-   Dit maakt de database-tabellen aan.
-2. Daarna **Actions → App (GitHub Pages) → Run workflow**.
-3. Open `https://coach.<jouwdomein>` op je iPhone in **Safari** → deelknop →
-   **Zet op beginscherm**. Open de app vanaf je beginscherm en log in met je
-   e-mailadres en de code uit de e-mail.
+1. Open de app in **Safari** op je iPhone (je subdomein, of tijdelijk het
+   github.io-adres uit stap 1).
+2. Tik **Wachtwoord instellen of vergeten**, vul je e-mailadres in en tik **Stuur link**.
+3. Open de e-mail *Reset Your Password* (van Supabase; kijk ook in spam) en tik op
+   de link. Laat je iPhone een sterk wachtwoord voorstellen en sla het op.
+4. Tik in Safari op de deelknop → **Zet op beginscherm**.
+5. Open Coach vanaf je beginscherm en log in. Je iPhone vult het wachtwoord in met Face ID.
 
----
+*Waarom een wachtwoord en geen inlogcode per e-mail?* Het gratis plan van
+Supabase laat het e-mailsjabloon niet aanpassen, en een link uit een e-mail
+opent op de iPhone altijd in Safari, niet in de app op je beginscherm.
+
+### Optioneel — backend automatisch uitrollen vanuit GitHub
+
+Database- en functiewijzigingen kunnen ook automatisch vanuit GitHub worden
+uitgerold. Zet daarvoor onder **Settings → Secrets and variables → Actions →
+Secrets** twee geheimen: `SUPABASE_ACCESS_TOKEN` (Supabase → avatar → *Account
+preferences → Access Tokens*) en `SUPABASE_DB_PASSWORD` (je databasewachtwoord).
+Zonder die geheimen slaat de workflow *Backend (Supabase)* zichzelf netjes over.
 
 ## Een nieuwe versie uitrollen
 
@@ -175,8 +133,7 @@ workflow onder **Actions** en klik **Run workflow**.
    - *Application name*: `Coach (persoonlijk)`
    - *Website / Contact*: je subdomein `https://coach.<jouwdomein>` en je eigen e-mailadres
    - *Authorization callback domain / Redirect URL*:
-     `https://<project-ref>.supabase.co/functions/v1/polar-auth/callback`
-     (je project-ref uit stap 3 van de installatie)
+     `https://sruiptfkbrndzcgrhreq.supabase.co/functions/v1/polar-auth/callback`
    - Vink bij de gegevens alles aan wat je wilt delen: in elk geval **trainingen
      (exercises)**, **slaap (sleep)** en **Nightly Recharge**.
 4. Klik **Create**. Polar toont een **Client ID** en een **Client secret**.
@@ -191,24 +148,12 @@ en voeg toe (*Add new secret*):
 |---|---|
 | `POLAR_CLIENT_ID` | de Client ID van Polar |
 | `POLAR_CLIENT_SECRET` | het Client secret van Polar |
-| `APP_URL` | `https://coach.<jouwdomein>` (zonder `/` aan het eind) |
 
-**C. De dagelijkse sync aanzetten**
+(`APP_URL` en de kluis-waarden voor de dagelijkse sync staan er al.)
 
-De database roept elke ochtend de sync aan. Daarvoor heeft hij twee waarden nodig
-uit de *Vault* (de kluis van Supabase):
+**C. Koppelen**
 
-1. Zoek in Supabase **Project Settings → API Keys → Secret keys** de sleutel
-   `default` en kopieer hem (begint met `sb_secret_…`). Deze sleutel is
-   **geheim**: plak hem nergens anders dan in de Vault.
-2. Ga naar **Integrations → Vault** (of *Database → Vault*) → **Add new secret**:
-   - *Name* `project_url` — *Secret* je Project URL (`https://xxxx.supabase.co`)
-   - *Name* `secret_key` — *Secret* de geheime sleutel uit stap 1
-
-**D. Uitrollen en koppelen**
-
-1. GitHub → **Actions → Backend (Supabase) → Run workflow** (en wacht op het groene vinkje).
-2. Open de app → **Instellingen → Koppel Polar**. Je gaat naar Polar Flow, logt in
+1. Open de app → **Instellingen → Koppel Polar**. Je gaat naar Polar Flow, logt in
    en klikt op toestaan. Je komt vanzelf terug in de app met de melding
    *Polar is gekoppeld*.
 3. Vul in dezelfde pagina je HRmax, zones, easy-hartslag, voetbaldagen en

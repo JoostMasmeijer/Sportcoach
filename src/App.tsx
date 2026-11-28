@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
-import { configOk } from './lib/supabase'
+import { arrivedForPassword, configOk } from './lib/supabase'
+import { BASE } from './lib/base'
+import { SetPassword } from './pages/SetPassword'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
 import { Placeholder } from './pages/Placeholder'
@@ -8,8 +11,10 @@ import { Settings } from './pages/Settings'
 
 function Routed() {
   const { session, loading } = useAuth()
+  const [setPw, setSetPw] = useState(arrivedForPassword)
   if (loading) return <div className="center muted">Laden…</div>
   if (!session) return <Login />
+  if (setPw) return <SetPassword onDone={() => setSetPw(false)} />
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -30,7 +35,7 @@ export default function App() {
   }
   return (
     <AuthProvider>
-      <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <BrowserRouter basename={BASE}>
         <Routed />
       </BrowserRouter>
     </AuthProvider>

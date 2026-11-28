@@ -24,12 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Public Supabase URL + publishable key come from .env.production
       - run: npm run build
-        env:
-          # Public values (protected by RLS), stored as repository *variables*.
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-          VITE_BASE: ${{ vars.SITE_BASE || '/' }}
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:

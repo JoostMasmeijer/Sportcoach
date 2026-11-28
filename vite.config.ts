@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// VITE_BASE is "/" when served from a custom domain (coach.<domain>),
-// or "/<repo>/" when served from <user>.github.io/<repo>.
+// Relative asset paths: works on a custom domain and on <user>.github.io/<repo>/.
+// The router base is derived at runtime (src/lib/base.ts).
 export default defineConfig({
-  base: process.env.VITE_BASE || '/',
+  base: './',
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) || 'dev') },
   build: { sourcemap: false },

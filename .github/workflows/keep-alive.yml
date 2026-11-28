@@ -13,7 +13,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v5
       - run: |
-          curl -fsS -o /dev/null -w "%{http_code}\n" \
-            "${{ vars.SUPABASE_URL }}/auth/v1/health" \
-            -H "apikey: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}"
+          set -a; . ./.env.production; set +a
+          curl -fsS -o /dev/null -w "%{http_code}\n" "$VITE_SUPABASE_URL/auth/v1/health" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY"

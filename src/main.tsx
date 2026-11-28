@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
+import { BASE } from './lib/base'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -10,5 +11,5 @@ createRoot(document.getElementById('root')!).render(
 )
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+  navigator.serviceWorker.register(`${BASE}sw.js`, { scope: BASE })
 }

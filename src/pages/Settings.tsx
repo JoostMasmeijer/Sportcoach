@@ -185,6 +185,10 @@ export function Settings() {
 
       <Section title="Account">
         <p className="muted">{session?.user.email}</p>
+        <button className="btn" onClick={async () => {
+          const pw = prompt('Nieuw wachtwoord (minstens 12 tekens, hoofdletter, kleine letter, cijfer):')
+          if (pw) await run('pw', async () => { const { error } = await supabase.auth.updateUser({ password: pw }); if (error) throw new Error('Wachtwoord wijzigen lukte niet.') }, 'Wachtwoord gewijzigd.')
+        }}>Wachtwoord wijzigen</button>
         <button className="btn" onClick={() => supabase.auth.signOut()}>Uitloggen</button>
       </Section>
       <p className="muted small">Versie {__APP_VERSION__}</p>
