@@ -7,6 +7,15 @@ import { getSettings } from '../lib/data'
 import { discussWithCoach, fmtDay, fmtTime, sessionTone, SPORT_LABEL, TYPE_LABEL } from '../lib/ui'
 import { fmtDuration, fmtKm, fmtNum, fmtPace } from '../../supabase/functions/_shared/core/format'
 
+const DATA_LABEL: Record<string, string> = {
+  hrAvg: 'gem. bpm', limitAvg: 'grens gem.', shareAbove: 'tijd boven plafond', ceiling: 'plafond', tempC: '°C',
+  blocks: 'blokken', blocksOver: 'te hard', peak: 'piek', recoveries: 'herstelstukken', tooLow: 'te laag', lowest: 'laagste',
+  minHr: 'ondergrens', distanceKm: 'km', limitKm: 'limiet km', distanceDiffPct: 'afstand % t.o.v. plan',
+  durationDiffPct: 'duur % t.o.v. plan', limitPct: 'grens %', decouplingPct: 'drift %', footballDates: 'voetbal', location: 'plek',
+}
+const fmtData = (k: string, v: number | string | boolean) =>
+  `${DATA_LABEL[k] ?? k}: ${typeof v === 'number' ? (k === 'shareAbove' ? `${Math.round(v * 100)} %` : fmtNum(v, Number.isInteger(v) ? 0 : 1)) : String(v)}`
+
 const EMPTY_LOG: LogRow = { feeling: null, breathing: null, inhaler_before: null, complaint: null, complaint_location: null, note: null }
 
 function Scale({ label, value, onChange, low, high }: { label: string; value: number | null; onChange: (v: number) => void; low: string; high: string }) {
@@ -70,7 +79,8 @@ export function SessionDetail() {
   const m = s.session_metrics
   const isRun = s.sport === 'running'
   const w = s.weather as { temp_c?: number; feels_like_c?: number; humidity_pct?: number; wind_kmh?: number } | null
-  const paceSeries = samples?.speed_kmh?.map((v) => (v && v >= 4 ? 3600 / v : null)) ?? []
+  // below ~6 km/h (stops, walking) pace is meaningless and would flatten the chart
+  const paceSeries = samples?.speed_kmh?.map((v) => (v && v >= 6 ? 3600 / v : null)) ?? []
 
   return (
     <section>
@@ -99,7 +109,7 @@ export function SessionDetail() {
           {m.warnings.map((wn) => (
             <div key={wn.code} className={`warning ${wn.level}`}>
               <div>{wn.message}</div>
-              <div className="nums">{Object.entries(wn.data).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}: ${typeof v === 'number' ? fmtNum(v, Number.isInteger(v) ? 0 : 2) : v}`).join(' · ')}</div>
+              <div className="nums">{Object.entries(wn.data).filter(([, v]) => v != null && v !== '').map(([k, v]) => fmtData(k, v as number | string | boolean)).join(' · ')}</div>
             </div>
           ))}
         </div>
