@@ -254,13 +254,13 @@ export async function syncUser(userId: string, token: string) {
 export async function backfillWeather(userId: string, limit = 20): Promise<{ filled: number; remaining: number }> {
   if (!hooks.weatherFor) return { filled: 0, remaining: 0 }
   const { data, error, count } = await admin.from('sessions').select('id, start_time, duration_s', { count: 'exact' })
-    .eq('user_id', userId).is('weather', null).order('start_time', { ascending: false }).limit(limit)
+    .eq('user_id', userId).or('weather.is.null,weather->>v.is.null').order('start_time', { ascending: false }).limit(limit)
   if (error) throw error
   let filled = 0
   for (const s of data ?? []) {
     const w = await hooks.weatherFor(userId, s.start_time, s.duration_s).catch(() => null)
     // store an explicit "unavailable" marker so we do not retry forever
-    await admin.from('sessions').update({ weather: w ?? { unavailable: true } }).eq('id', s.id)
+    await admin.from('sessions').update({ weather: w ?? { unavailable: true, v: 2 } }).eq('id', s.id)
     if (w) { filled++; await recomputeMetrics(userId, s.id) }
   }
   return { filled, remaining: Math.max(0, (count ?? 0) - (data?.length ?? 0)) }

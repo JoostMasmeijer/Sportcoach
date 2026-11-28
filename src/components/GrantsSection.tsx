@@ -8,7 +8,7 @@ export function GrantsSection() {
   const load = () => supabase.auth.oauth.listGrants().then(({ data }) => setGrants((data ?? []) as Grant[]))
   useEffect(() => { load() }, [])
   return (
-    <div className="card"><h2>Gekoppelde apps (Claude-connector)</h2><div className="stack">
+    <div className="stack">
       {grants?.length === 0 && <p className="muted small" style={{ margin: 0 }}>Nog geen apps gekoppeld. Voeg de connector toe in Claude (zie README).</p>}
       {grants?.map((g) => (
         <div key={g.client.id} className="row-between">
@@ -19,6 +19,6 @@ export function GrantsSection() {
           }}>Intrekken</button>
         </div>
       ))}
-    </div></div>
+    </div>
   )
 }

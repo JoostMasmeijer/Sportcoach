@@ -252,7 +252,7 @@ export async function saveGoal(g: Omit<GoalRow, 'id'> & { id?: string }): Promis
 export interface Forecast {
   available: boolean; reason?: string
   hourly?: { time: string[]; temperature_2m: number[]; apparent_temperature: number[]; relative_humidity_2m: number[]; wind_speed_10m: number[]; precipitation?: number[] }
-  at?: { temp_c: number | null; feels_like_c: number | null; humidity_pct: number | null; wind_kmh: number | null; precip_mm: number | null; hour: string } | null
+  at?: (import('../components/WeatherDetails').WeatherJson & { hour: string }) | null
   advice?: string | null
 }
 export async function getForecast(date: string, time: string | null): Promise<Forecast> {

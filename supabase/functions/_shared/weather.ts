@@ -1,7 +1,22 @@
 // Open-Meteo client (no API key, no personal data: only coordinates and dates).
-import { localDateTime, pickHour, type Hourly, type WeatherAt } from './core/weather.ts'
+import { localDateTime, pickAir, pickHour, type AirHourly, type Hourly, type WeatherAt } from './core/weather.ts'
 
-const VARS = 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation'
+const VARS = 'temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,wind_speed_10m,precipitation'
+const AIR_VARS = 'european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,grass_pollen,birch_pollen,alder_pollen,mugwort_pollen,ragweed_pollen'
+const airCache = new Map<string, AirHourly | null>()
+
+/** Hourly air quality + pollen (CAMS Europe via Open-Meteo; history from 2013). */
+export async function airFor(lat: number, lon: number, date: string): Promise<AirHourly | null> {
+  const key = `${lat}:${lon}:${date}`
+  if (airCache.has(key)) return airCache.get(key)!
+  const u = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&hourly=${AIR_VARS}&timezone=Europe%2FAmsterdam&start_date=${date}&end_date=${date}&domains=cams_europe`
+  try {
+    const res = await fetch(u)
+    const h = res.ok ? ((await res.json()).hourly as AirHourly) : null
+    airCache.set(key, h)
+    return h
+  } catch { return null }
+}
 const cache = new Map<string, Hourly | null>()
 
 async function hourlyFor(lat: number, lon: number, date: string, kind: 'forecast' | 'archive'): Promise<Hourly | null> {
@@ -27,7 +42,10 @@ export async function weatherAtLocal(lat: number, lon: number, local: string): P
   for (const kind of order) {
     const h = await hourlyFor(lat, lon, date, kind)
     const w = h ? pickHour(h, local, kind) : null
-    if (w) return w
+    if (w) {
+      w.air = pickAir(await airFor(lat, lon, date), local)
+      return w
+    }
   }
   return null
 }

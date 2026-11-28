@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { BottomLine, type Tone } from '../components/BottomLine'
 import { BarChart, LineChart, ShareBars } from '../components/Charts'
 import { Goals } from '../components/Goals'
+import { BreathingCard } from '../components/BreathingCard'
 import { listSessions, type SessionRow } from '../lib/queries'
 import { getRules, getSettings } from '../lib/data'
 import { fmtDay, todayLocal } from '../lib/ui'
@@ -51,18 +52,20 @@ export function Trends() {
     const starts = Array.from({ length: weeks }, (_, i) => addDays(weekStart(today), -7 * (weeks - 1 - i)))
     const inputs = all.map(toWeekInput)
     const summaries = starts.map((w) => summarizeWeek(w, inputs))
-    // trend verdict: compare first and last third of the cool easy runs
+    // trend verdict: first vs last third of the cool easy runs; if too few cool runs, use all (with caveat)
     const cool = eff.filter((p) => !p.hollow)
-    let verdict: [Tone, string] = ['info', 'Nog te weinig easy runs in je easy-band voor een trend (minstens 6 nodig).']
-    if (cool.length >= 6) {
-      const k = Math.max(2, Math.floor(cool.length / 3))
-      const a = cool.slice(0, k).reduce((s, p) => s + p.y, 0) / k
-      const b = cool.slice(-k).reduce((s, p) => s + p.y, 0) / k
+    const base = cool.length >= 6 ? cool : eff
+    const caveat = base === eff && eff.some((p) => p.hollow) ? ' (inclusief warme dagen, dus voorzichtig)' : ''
+    let verdict: [Tone, string] = ['info', 'Nog te weinig rustige runs in je hartslagband voor een trend (minstens 6 nodig).']
+    if (base.length >= 6) {
+      const k = Math.max(2, Math.floor(base.length / 3))
+      const a = base.slice(0, k).reduce((s, p) => s + p.y, 0) / k
+      const b = base.slice(-k).reduce((s, p) => s + p.y, 0) / k
       const diff = a - b // positive = faster now
       verdict = Math.abs(diff) < 4
-        ? ['info', `Aerobe efficiëntie stabiel: rond ${fmtPace(b)}/km bij je easy-hartslag.`]
-        : diff > 0 ? ['ok', `Aerobe efficiëntie verbetert: van ${fmtPace(a)} naar ${fmtPace(b)}/km bij dezelfde hartslag.`]
-          : ['warn', `Aerobe efficiëntie loopt terug: van ${fmtPace(a)} naar ${fmtPace(b)}/km bij dezelfde hartslag.`]
+        ? ['info', `Fitheid stabiel: rond ${fmtPace(b)}/km bij je rustige hartslag${caveat}.`]
+        : diff > 0 ? ['ok', `Je wordt fitter: van ${fmtPace(a)} naar ${fmtPace(b)}/km bij dezelfde hartslag${caveat}.`]
+          : ['warn', `Fitheid loopt terug: van ${fmtPace(a)} naar ${fmtPace(b)}/km bij dezelfde hartslag${caveat}.`]
     }
     const signal = lowShareSignal(inputs, weekStart(today), rules.lowShareMin)
     return { eff, drift, summaries, verdict, signal }
@@ -81,9 +84,11 @@ export function Trends() {
       <div className="card stack">
         <h2>Aerobe efficiëntie</h2>
         <p className="muted small" style={{ margin: 0 }}>Tempo van easy runs met een gemiddelde hartslag tussen {band[0] ?? '…'} en {band[1] ?? '…'} bpm. Hoger is sneller. De stippellijn is de trend.</p>
-        <div className="legend"><span><i className="swatch s1" style={{ borderRadius: '50%' }} />easy run</span><span><i className="swatch hollow" />warm (&gt; {rules.heatThresholdC} °C), telt niet mee in het oordeel</span></div>
+        <div className="legend"><span><i className="swatch s1" style={{ borderRadius: '50%' }} />rustige run</span><span><i className="swatch hollow" />warm (&gt; {rules.heatThresholdC} °C), telt alleen mee als er te weinig koele runs zijn</span></div>
         <LineChart points={d.eff} yFmt={fmtPace} invert trend xFmt={(x) => short(numDay(x))} emptyText="Nog geen easy runs binnen je easy-band in deze periode." />
       </div>
+
+      <BreathingCard rows={rows ?? []} />
 
       <div className="card stack">
         <h2>Drift per easy run</h2>

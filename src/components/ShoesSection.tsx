@@ -25,7 +25,7 @@ export function ShoesSection({ warnPct, onMessage }: { warnPct: [number, number]
   }
 
   return (
-    <div className="card"><h2>Schoenen</h2><div className="stack">
+    <div className="stack">
       {shoes?.length === 0 && !draft && <p className="muted small" style={{ margin: 0 }}>Nog geen schoenen. Voeg je huidige hardloopschoen toe; elke nieuwe run krijgt dan automatisch de standaardschoen.</p>}
       {shoes?.map((s) => {
         const st = shoeStatus({ name: s.name, startKm: s.start_km, maxKm: s.max_km, loggedKm: s.logged_km }, warnPct)
@@ -63,6 +63,6 @@ export function ShoesSection({ warnPct, onMessage }: { warnPct: [number, number]
           </div>
         </div>
       ) : <button className="btn" onClick={() => setDraft({ ...blank, is_default: !(shoes ?? []).some((s) => s.is_default) })}>+ Schoen toevoegen</button>}
-    </div></div>
+    </div>
   )
 }

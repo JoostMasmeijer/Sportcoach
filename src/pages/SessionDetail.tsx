@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BottomLine } from '../components/BottomLine'
 import { SessionSeries, ZoneBar } from '../components/Charts'
+import { WeatherDetails, type WeatherJson } from '../components/WeatherDetails'
 import { getSessionDetail, getShoes, saveLog, setSessionShoe, type ShoeRow, type LapRow, type LogRow, type SamplesRow, type SessionRow } from '../lib/queries'
 import { getSettings } from '../lib/data'
 import { discussWithCoach, fmtDay, fmtTime, sessionTone, SPORT_LABEL, TYPE_LABEL } from '../lib/ui'
@@ -74,12 +75,15 @@ export function SessionDetail() {
   const load = () => getSessionDetail(id!).then(setData).catch(() => setErr(true))
   useEffect(() => { load(); getShoes().then(setShoes).catch(() => {}); getSettings().then((s) => setCeiling(s.zones?.[1]?.max ?? null)).catch(() => {}) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (data && window.location.hash === '#log') setTimeout(() => document.getElementById('log')?.scrollIntoView({ behavior: 'smooth' }), 100)
+  }, [data])
+
   if (err) return <section><Link className="back" to="/sessies">‹ Sessies</Link><BottomLine tone="alert">Deze training kon niet geladen worden.</BottomLine></section>
   if (!data) return <section><Link className="back" to="/sessies">‹ Sessies</Link><p className="muted">Laden…</p></section>
   const { session: s, laps, samples } = data
   const m = s.session_metrics
   const isRun = s.sport === 'running'
-  const w = s.weather as { temp_c?: number; feels_like_c?: number; humidity_pct?: number; wind_kmh?: number } | null
   // below ~6 km/h (stops, walking) pace is meaningless and would flatten the chart
   const paceSeries = samples?.speed_kmh?.map((v) => (v && v >= 6 ? 3600 / v : null)) ?? []
 
@@ -99,7 +103,6 @@ export function SessionDetail() {
           {m?.decoupling_pct != null && <div className="stat"><b>{fmtNum(m.decoupling_pct, 1)} %</b><span>drift</span></div>}
           {s.cardio_load != null && <div className="stat"><b>{Math.round(s.cardio_load)}</b><span>Cardio Load</span></div>}
           {m?.intensity_class && <div className="stat"><b style={{ fontSize: '1rem' }}>{TYPE_LABEL[m.intensity_class] ?? m.intensity_class}</b><span>soort</span></div>}
-          {w?.temp_c != null && <div className="stat"><b>{fmtNum(w.temp_c, 0)} °C</b><span>{w.humidity_pct != null ? `${Math.round(w.humidity_pct)} % vocht` : 'weer'}</span></div>}
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>Hartslag via {s.hr_source === 'chest' ? 'borstband' : s.hr_source === 'wrist' ? 'pols' : 'onbekend'}{s.device ? ` · ${s.device}` : ''}{s.source === 'polar_import' ? ' · uit import' : ''}</p>
       </div>
@@ -126,6 +129,8 @@ export function SessionDetail() {
           ))}
         </div>
       ) : null}
+
+      <div className="card"><h2>Omstandigheden</h2><WeatherDetails w={s.weather as WeatherJson | null} /></div>
 
       {m?.plan_match && (
         <div className="card">

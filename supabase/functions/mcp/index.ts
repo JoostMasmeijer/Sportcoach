@@ -15,9 +15,10 @@ import { lowShareSignal, oneVariableGuard, plannedFootballConflicts, summarizeWe
 import { predictFinish } from '../_shared/core/riegel.ts'
 import { shoeStatus } from '../_shared/core/shoes.ts'
 import { mergeRules } from '../_shared/core/rules.ts'
-import { localDateTime, pickHour, weatherAdvice } from '../_shared/core/weather.ts'
-import { forecastDay } from '../_shared/weather.ts'
+import { aqiLabel, localDateTime, pickAir, pickHour, pollenSummary, weatherAdvice } from '../_shared/core/weather.ts'
+import { airFor, forecastDay } from '../_shared/weather.ts'
 import type { PlannedSession, PlanType } from '../_shared/core/types.ts'
+import { analyzeBreathing, breathingRowFrom } from '../_shared/core/breathing.ts'
 import '../_shared/hooks.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -47,7 +48,11 @@ function compactSession(s: Json, detail = false) {
     zones_min: m?.zone_seconds?.map((x: number) => Math.round(x / 60)) ?? null,
     low_share_pct: m?.low_share != null ? Math.round(m.low_share * 100) : null,
     drift_pct: r1(m?.decoupling_pct), heat: m?.heat_flag ?? false,
-    weather: w ? { temp_c: w.temp_c, feels_like_c: w.feels_like_c, humidity_pct: w.humidity_pct, wind_kmh: w.wind_kmh } : null,
+    weather: w ? {
+      temp_c: w.temp_c, feels_like_c: w.feels_like_c, humidity_pct: w.humidity_pct, dew_point_c: w.dew_point_c ?? null, wind_kmh: w.wind_kmh,
+      air_quality: w.air ? { label: aqiLabel(w.air.european_aqi), european_aqi: w.air.european_aqi, pm2_5: w.air.pm2_5, ozone: w.air.o3 } : null,
+      pollen: w.air ? pollenSummary(w.air.pollen) : null,
+    } : null,
     bottom_line: m?.bottom_line ?? null,
     warnings: (m?.warnings ?? []).map((x: Json) => (detail ? { level: x.level, message: x.message, data: x.data } : x.message)),
     log: log ? { feeling: log.feeling, breathing: log.breathing, inhaler_before: log.inhaler_before, complaint: log.complaint, complaint_location: log.complaint_location, note: log.note } : null,
@@ -252,9 +257,21 @@ function buildServer(db: SupabaseClient, userId: string) {
     if (!h) return fail('No forecast available for that date (max ~16 days ahead).')
     const rules = mergeRules((must(await db.from('rules').select('config').maybeSingle()) as Json)?.config)
     const at = time ? pickHour(h, `${date}T${time}`, 'forecast') : null
+    if (at) at.air = pickAir(await airFor(Number(s.latitude), Number(s.longitude), date), `${date}T${time}`)
     const hours = h.time.map((t, i) => ({ hour: t.slice(11, 16), temp_c: h.temperature_2m[i], feels_like_c: h.apparent_temperature[i], humidity_pct: h.relative_humidity_2m[i], wind_kmh: h.wind_speed_10m[i], precip_mm: h.precipitation?.[i] ?? null }))
       .filter((x) => x.hour >= '06:00' && x.hour <= '22:00')
-    return ok({ date, at, advice: at ? weatherAdvice(at, rules.heatThresholdC) : null, hours })
+    return ok({ date, at, air_quality: at?.air ? aqiLabel(at.air.european_aqi) : null, pollen: at?.air ? pollenSummary(at.air.pollen) : null,
+      advice: at ? weatherAdvice(at, rules.heatThresholdC) : null, hours })
+  })
+
+  server.registerTool('get_breathing_context', {
+    title: 'Ademhaling en omstandigheden',
+    description: 'Breathing score (session log, 1 = tight … 5 = free), inhaler use before training and complaints per session, together with temperature, humidity, dew point, air quality (European AQI, PM2.5) and pollen at that time, plus a grouped analysis. Use for questions about the athlete\'s lungs/asthma, weather and inhaler use. Descriptive only, not a diagnosis.',
+    inputSchema: z.object({ days: z.number().int().min(7).max(365).default(90) }), annotations: RO,
+  }, async ({ days }) => {
+    const rows = must(await db.from('sessions').select(SESSION_COLS).gte('local_date', addDays(today(), -days)).order('start_time')) as Json[]
+    const br = rows.map(breathingRowFrom)
+    return ok({ days, analysis: analyzeBreathing(br), sessions: br.filter((r) => r.breathing != null || r.inhalerBefore != null || r.complaint) })
   })
 
   // ---- write tools ----

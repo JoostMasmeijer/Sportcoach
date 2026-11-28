@@ -3,8 +3,8 @@
 //   POST { action: "backfill" }               → fill weather for older sessions (20 per call)
 import { admin, handle, HttpError, json, requireUser } from '../_shared/server.ts'
 import { backfillWeather, loadSettings } from '../_shared/ingest.ts'
-import { forecastDay } from '../_shared/weather.ts'
-import { pickHour, weatherAdvice } from '../_shared/core/weather.ts'
+import { airFor, forecastDay } from '../_shared/weather.ts'
+import { pickAir, pickHour, weatherAdvice } from '../_shared/core/weather.ts'
 import '../_shared/hooks.ts'
 
 Deno.serve(handle(async (req) => {
@@ -19,6 +19,7 @@ Deno.serve(handle(async (req) => {
     if (!h) return json({ available: false, reason: 'Geen voorspelling beschikbaar.' })
     const time = /^\d{2}:\d{2}/.test(body.time ?? '') ? body.time.slice(0, 5) : null
     const at = time ? pickHour(h, `${body.date}T${time}`, 'forecast') : null
+    if (at) at.air = pickAir(await airFor(s.latitude, s.longitude, body.date), `${body.date}T${time}`)
     const { data: r } = await admin.from('rules').select('config').eq('user_id', userId).maybeSingle()
     const heat = Number(r?.config?.heatThresholdC ?? 18)
     return json({ available: true, hourly: h, at, advice: at ? weatherAdvice(at, heat) : null })

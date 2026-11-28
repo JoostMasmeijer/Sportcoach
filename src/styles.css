@@ -250,3 +250,26 @@ textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo
 .meter span.warn { background: var(--warn-bar); } .meter span.alert { background: var(--alert-bar); }
 .weather-row { display: flex; gap: 12px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .weather-row b { font-size: 1.3rem; }
+
+.bar-row { display: grid; grid-template-columns: 110px 1fr 70px; gap: 8px; align-items: center; font-size: 0.85rem; margin-top: 4px; }
+.bar-label { color: var(--muted); }
+.bar-track { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; }
+.bar-fill { display: block; height: 100%; background: var(--series-1); border-radius: 5px; }
+.bar-fill.low { background: var(--series-2); }
+.bar-val { text-align: right; font-variant-numeric: tabular-nums; }
+.nudge { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+
+/* ---- Settings (grouped, collapsible) ---- */
+.set-group { margin-bottom: 18px; }
+.set-group-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; margin: 0 4px 6px; }
+.set-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.set-row + .set-row { border-top: 1px solid var(--border); }
+.set-row > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; cursor: pointer; }
+.set-row > summary::-webkit-details-marker { display: none; }
+.set-icon { width: 30px; height: 30px; border-radius: 8px; background: var(--info-bg); color: var(--info-fg); display: grid; place-items: center; font-size: 15px; flex: none; }
+.set-title { font-weight: 600; flex: none; }
+.set-value { margin-left: auto; color: var(--muted); font-size: 0.85rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.set-chevron { color: var(--muted); font-size: 1.3rem; transition: transform 0.15s; flex: none; }
+.set-row[open] > summary .set-chevron { transform: rotate(90deg); }
+.set-row[open] > summary { background: var(--bg); }
+.set-body { padding: 14px; }

@@ -44,5 +44,5 @@ export async function sendOnce(userId: string, kind: string, ref: string, msg: P
 }
 
 export async function notifySession(userId: string, sessionId: string, bottomLine: string, _localDate: string) {
-  await sendOnce(userId, 'session', sessionId, { title: 'Training binnen', body: bottomLine, url: `sessies/${sessionId}`, tag: `session-${sessionId}` })
+  await sendOnce(userId, 'session', sessionId, { title: 'Training binnen', body: `${bottomLine}. Tik om je sessielog in te vullen.`, url: `sessies/${sessionId}#log`, tag: `session-${sessionId}` })
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BottomLine, type Tone } from '../components/BottomLine'
 import { RecoveryCard } from '../components/RecoveryCard'
+import { WeatherDetails } from '../components/WeatherDetails'
 import { getForecast, getWeekPlans, listRecovery, listSessions, type Forecast, type PlannedRow, type RecoveryRow, type SessionRow } from '../lib/queries'
 import { discussWithCoach, fmtDay, sessionTone, SPORT_LABEL, todayLocal, TYPE_LABEL } from '../lib/ui'
 import { recoveryAdvice } from '../../supabase/functions/_shared/core/recovery'
@@ -71,13 +72,18 @@ export function Today() {
       {wx?.available && wx.at && (
         <div className="card">
           <h2>Weer om {wx.at.hour.slice(11, 16)}{main?.planned_time ? ' (je training)' : ''}</h2>
-          <div className="weather-row">
-            <span><b>{Math.round(wx.at.temp_c ?? 0)} °C</b> <span className="muted small">voelt als {Math.round(wx.at.feels_like_c ?? 0)}</span></span>
-            <span className="muted small">{Math.round(wx.at.humidity_pct ?? 0)} % vocht · wind {Math.round(wx.at.wind_kmh ?? 0)} km/u{wx.at.precip_mm ? ` · ${String(wx.at.precip_mm).replace('.', ',')} mm regen` : ''}</span>
-          </div>
+          <WeatherDetails w={wx.at} />
           {wx.advice && <p className="warning" style={{ marginTop: 8, marginBottom: 0 }}>{wx.advice}</p>}
           <p className="muted small" style={{ marginBottom: 0 }}>Bron: Open-Meteo</p>
         </div>
+      )}
+
+      {last && !last.session_log && (
+        <Link className="card nudge" style={{ textDecoration: 'none', color: 'inherit' }} to={`/sessies/${last.id}#log`}>
+          <div><strong>Hoe ging je {SPORT_LABEL[last.sport].toLowerCase()} van {fmtDay(last.local_date, { weekday: 'long' })}?</strong>
+            <div className="muted small">Vul ademhaling en pufje in (15 sec). Zo leer je wat je longen beïnvloedt.</div></div>
+          <span className="pill info">Invullen</span>
+        </Link>
       )}
 
       {last && (

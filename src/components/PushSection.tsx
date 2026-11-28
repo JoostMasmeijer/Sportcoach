@@ -23,7 +23,7 @@ export function PushSection({ s, set, onMessage }: {
     setBusy(false); refresh()
   }
   return (
-    <div className="card"><h2>Meldingen</h2><div className="stack">
+    <div className="stack">
       <p className="muted small" style={{ margin: 0 }}>Je krijgt een melding na elke training (met de bottom line) en, als je dat wilt, een herinnering voor je pufje vóór een geplande training.</p>
       {state && <p className="small" style={{ margin: 0 }}>{TEXT[state]}</p>}
       {state === 'off' && <button className="btn primary" disabled={busy} onClick={() => act(enablePush, 'Meldingen staan aan.')}>Meldingen aanzetten</button>}
@@ -43,6 +43,6 @@ export function PushSection({ s, set, onMessage }: {
           <span className="muted small">Werkt voor trainingen met een tijd in je weekplan. Vergeet niet op Instellingen opslaan te tikken.</span>
         </label>
       )}
-    </div></div>
+    </div>
   )
 }
