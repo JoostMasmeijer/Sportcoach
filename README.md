@@ -174,11 +174,76 @@ klik **Ontkoppelen** en daarna **Koppel Polar**. Je opgeslagen trainingen blijve
 gewoon bewaard. Wil je de koppeling helemaal intrekken, dan kan dat ook in Polar
 Flow via *account.polar.com*.
 
+## De AI-coach in Claude (connector)
+
+Coach heeft een eigen Claude-connector (een *remote MCP-server*). Daarmee kan
+Claude in de Claude-app je trainingen, herstel, plannen en coachprofiel lezen,
+en notities, weekplannen, sessielogs en je coachprofiel bijwerken. Alleen jouw
+eigen gegevens: de database controleert dat bij elke vraag.
+
+**Eenmalig toevoegen** (op claude.ai in de browser, daarna werkt het ook in de app op je telefoon):
+
+1. Ga naar **claude.ai** → **Customize** (of *Instellingen*) → **Connectors** → **+ Add** → **Add custom connector**.
+2. Vul in:
+   - *Name*: `Coach`
+   - *URL*: `https://sruiptfkbrndzcgrhreq.supabase.co/functions/v1/mcp`
+   - Laat de rest op de standaardinstelling staan (inloggen via OAuth, automatisch registreren).
+3. Klik **Add** en daarna **Connect**. Je komt op het inlogscherm van Coach:
+   log in en tik op **Toestaan**. Je komt vanzelf terug in Claude.
+
+Toegang intrekken kan altijd via **Coach → Instellingen → Gekoppelde apps**.
+
+**Project "Coach" in Claude**
+
+Maak in Claude een project *Coach* aan, zet daarin de connector aan en plak
+dit in de projectinstructies:
+
+```
+Je bent mijn hardloopcoach. Werk altijd zo:
+1. Roep aan het begin van elk gesprek eerst get_coach_profile en daarna get_coach_notes aan, en houd je aan wat daarin staat.
+2. Haal de gegevens die je nodig hebt op met de Coach-tools (get_recent_sessions, get_session_detail, get_week_summary, get_trends, get_recovery, get_plan, get_goals, get_shoes, get_weather_forecast). Ga nooit uit van je geheugen als je het kunt opzoeken.
+3. Antwoord in het Nederlands. Begin met de bottom line in één of twee zinnen, daarna pas de onderbouwing met de cijfers.
+4. Wees eerlijk over trade-offs en onzekerheid. Herstel, klachten en het advies van de fysio gaan vóór prestatie.
+5. Houd je aan "één variabele per week": verander per week maar één ding (afstand, frequentie, intensiteit of lange duurloop).
+6. Leg elk advies en elk besluit vast met add_coach_note (type advies, besluit of observatie), zodat het volgende gesprek erop kan voortbouwen.
+7. Zet een weekplan pas met set_week_plan als ik ermee akkoord ben; overschrijf een bestaand plan alleen als ik dat expliciet zeg.
+8. Pas het coachprofiel alleen aan met update_coach_profile als ik daar akkoord op geef.
+```
+
+**Wat (nog) niet kan:** een training vanuit Coach of Claude als favoriet op je
+Polar-horloge zetten. De Polar AccessLink-API is voor trainingen alleen-lezen;
+er bestaat geen functie om trainingen of favorieten naar Polar Flow te sturen.
+Maak een terugkerende training daarom één keer zelf aan in Polar Flow
+(*Favorieten*), dan staat hij daarna op je horloge.
+
+## Meldingen
+
+In **Instellingen → Meldingen** zet je pushmeldingen aan. Op de iPhone werkt
+dat alleen als je Coach vanaf je beginscherm opent. Je krijgt:
+- na elke nieuwe training een melding met de bottom line;
+- als je dat aanzet: een herinnering voor je pufje, een instelbaar aantal
+  minuten vóór een geplande training (alleen als die training een tijd heeft).
+
 ## Alles exporteren
 
-*(Volgt in mijlpaal 9.)*
+**Instellingen → Alles exporteren** downloadt één zip-bestand met:
+- `coach-export.json`: al je gegevens in één bestand (om naar een andere host te verhuizen);
+- `csv/`: per tabel een CSV-bestand (te openen in Excel of Numbers).
 
----
+Bewaar die export op een veilige plek: hij bevat je gezondheidsgegevens.
+
+## Beveiliging in het kort
+
+- **Inloggen:** alleen jouw account; nieuwe aanmeldingen staan uit.
+- **Database:** Row Level Security op alle tabellen; automatische tests
+  controleren dat een andere gebruiker niets kan zien of wijzigen.
+- **Geheimen** (Polar-sleutels, webhook-sleutel, push-sleutel) staan alleen in
+  Supabase: in een afgeschermd deel van de database of in *Edge Function
+  Secrets*. Nooit in deze repository.
+- **Polar-meldingen** worden gecontroleerd met een HMAC-SHA256-handtekening.
+- **Claude-connector:** OAuth 2.1 met PKCE via Supabase Auth; jij geeft
+  toestemming en kunt die intrekken.
+- **Weer:** alleen de coördinaten van je woonplaats gaan naar Open-Meteo.
 
 ## Voor ontwikkelaars
 
@@ -195,3 +260,8 @@ npm run build
 - Edge Functions: `supabase/functions/` (Deno).
 - Gedeelde rekenregels: `supabase/functions/_shared/core/` (gebruikt door app én functies).
 - Tests gebruiken uitsluitend verzonnen data.
+- Edge Functions lokaal controleren: `DENO_NO_PACKAGE_JSON=1 deno check --node-modules-dir=none supabase/functions/*/index.ts`.
+- Functies:
+  `polar-auth` (koppelen), `polar-webhook` (meldingen van Polar), `polar-sync`
+  (dagelijks), `polar-import` (historische import), `weather`, `push`
+  (meldingen + herinneringen), `app-actions` (herberekenen), `mcp` (Claude-connector).

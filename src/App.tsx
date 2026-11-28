@@ -13,6 +13,7 @@ import { SessionDetail } from './pages/SessionDetail'
 import { Trends } from './pages/Trends'
 import { Week } from './pages/Week'
 import { CoachProfile } from './pages/CoachProfile'
+import { OAuthConsent } from './pages/OAuthConsent'
 import { Settings } from './pages/Settings'
 import { Import } from './pages/Import'
 
@@ -22,6 +23,7 @@ function Routed() {
   if (loading) return <div className="center muted">Laden…</div>
   if (!session) return <Login />
   if (setPw) return <SetPassword onDone={() => setSetPw(false)} />
+  if (/\/oauth\/consent\/?$/.test(window.location.pathname)) return <OAuthConsent />
   return (
     <Routes>
       <Route element={<Layout />}>

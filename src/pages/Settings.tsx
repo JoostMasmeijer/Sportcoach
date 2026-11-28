@@ -10,6 +10,8 @@ import {
 import { allSessionIds, recompute } from '../lib/queries'
 import { PushSection } from '../components/PushSection'
 import { ShoesSection } from '../components/ShoesSection'
+import { GrantsSection } from '../components/GrantsSection'
+import { exportAll } from '../lib/export'
 import { backfillWeather } from '../lib/queries'
 import { zonesFromHrMax } from '../../supabase/functions/_shared/core/zones'
 import { DEFAULT_RULES, type RulesConfig } from '../../supabase/functions/_shared/core/rules'
@@ -266,9 +268,16 @@ export function Settings() {
         }, 'Alle trainingen zijn opnieuw berekend.')}>{busy === 'recalc' ? 'Bezig… (kan een minuut duren)' : 'Alles opnieuw berekenen'}</button>
       </Section>
 
+      <GrantsSection />
+
       <Section title="Historische import">
         <p className="muted small">Haal je oudere trainingen binnen uit de account-export van Polar Flow (zip). Doe dit op je computer.</p>
         <Link className="btn" to="/import">Naar de import</Link>
+      </Section>
+
+      <Section title="Alles exporteren">
+        <p className="muted small">Download al je gegevens als één zip-bestand: alles in JSON (om te verhuizen) en per tabel een CSV (voor Excel/Numbers).</p>
+        <button className="btn" disabled={!!busy} onClick={() => run('export', () => exportAll(() => {}), 'Export gedownload.')}>{busy === 'export' ? 'Bezig…' : 'Exporteer alles (zip)'}</button>
       </Section>
 
       <Section title="Account">

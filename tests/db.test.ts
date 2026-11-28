@@ -101,6 +101,13 @@ describe('database schema', () => {
     await db.exec('reset role')
   })
 
+  it('records coach edits of the profile as coach versions', async () => {
+    await as(A, `select public.coach_update_profile('v3 door coach')`)
+    const v = await as(A, `select version, saved_by from public.coach_profile_versions order by version`)
+    expect(v.rows).toEqual([{ version: 1, saved_by: 'user' }, { version: 2, saved_by: 'coach' }])
+    await expect(as(null, `select public.coach_update_profile('x')`)).rejects.toThrow()
+  })
+
   it('only allows Monday as week start', async () => {
     await expect(as(A, `insert into public.week_plans (week_start) values ('2026-11-25')`)).rejects.toThrow()
     await as(A, `insert into public.week_plans (week_start) values ('2026-11-23')`)
