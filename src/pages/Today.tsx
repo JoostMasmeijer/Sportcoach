@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BottomLine, type Tone } from '../components/BottomLine'
+import { RecoveryCard } from '../components/RecoveryCard'
 import { getWeekPlans, listRecovery, listSessions, type PlannedRow, type RecoveryRow, type SessionRow } from '../lib/queries'
 import { discussWithCoach, fmtDay, sessionTone, SPORT_LABEL, todayLocal, TYPE_LABEL } from '../lib/ui'
 import { recoveryAdvice } from '../../supabase/functions/_shared/core/recovery'
@@ -8,21 +9,22 @@ import { addDays } from '../../supabase/functions/_shared/core/metrics'
 import { weekStart } from '../../supabase/functions/_shared/core/weekly'
 import { fmtKm } from '../../supabase/functions/_shared/core/format'
 
-const STATUS_NL = { green: 'groen', orange: 'oranje', red: 'rood' } as const
+const STATUS_NL = { green: 'Goed hersteld', orange: 'Half hersteld', red: 'Niet goed hersteld' } as const
 
-function hours(s: number | null) { return s == null ? '–' : `${Math.floor(s / 3600)}:${String(Math.round((s % 3600) / 60)).padStart(2, '0')} u` }
 
 export function Today() {
   const [rec, setRec] = useState<RecoveryRow | null | undefined>(undefined)
+  const [recRows, setRecRows] = useState<RecoveryRow[]>([])
   const [planned, setPlanned] = useState<PlannedRow[]>([])
   const [last, setLast] = useState<SessionRow | null>(null)
   const [err, setErr] = useState(false)
   const today = todayLocal()
 
   useEffect(() => {
-    Promise.all([listRecovery(addDays(today, -2)), getWeekPlans([weekStart(today)]), listSessions({ limit: 1 })])
+    Promise.all([listRecovery(addDays(today, -28)), getWeekPlans([weekStart(today)]), listSessions({ limit: 1 })])
       .then(([r, w, s]) => {
         setRec(r.find((x) => x.date === today) ?? null)
+        setRecRows(r)
         setPlanned(w.planned.filter((p) => p.date === today))
         setLast(s[0] ?? null)
       })
@@ -37,7 +39,7 @@ export function Today() {
   else if (advice) line = ['alert', advice]
   else if (rec?.status) {
     const t: Tone = rec.status === 'green' ? 'ok' : rec.status === 'orange' ? 'warn' : 'alert'
-    line = [t, `Herstel ${STATUS_NL[rec.status]}${main ? `, vandaag: ${TYPE_LABEL[main.type] ?? main.type}` : ', niets gepland'}.`]
+    line = [t, `${STATUS_NL[rec.status]}${main ? ` · vandaag ${TYPE_LABEL[main.type]?.toLowerCase() ?? main.type}` : ' · niets gepland'}.`]
   } else line = ['info', main ? `Vandaag gepland: ${TYPE_LABEL[main.type] ?? main.type}. Nog geen herstelgegevens van vannacht.` : 'Nog geen herstelgegevens van vannacht en niets gepland.']
 
   return (
@@ -45,23 +47,7 @@ export function Today() {
       <h1>Vandaag</h1>
       <BottomLine tone={line[0]}>{line[1]}</BottomLine>
 
-      <div className="card">
-        <h2>Ochtendcheck</h2>
-        {rec ? (
-          <div className="stack">
-            <div className="row-between" style={{ justifyContent: 'flex-start' }}>
-              <span className={`light-dot ${rec.status ?? ''}`} aria-hidden="true" />
-              <strong>{rec.status ? `Herstel ${STATUS_NL[rec.status]}` : 'Geen oordeel'}</strong>
-            </div>
-            {rec.status_reason && <p className="muted" style={{ margin: 0 }}>{rec.status_reason}</p>}
-            <div className="stats">
-              <div className="stat"><b>{rec.hrv_avg_ms ?? '–'}</b><span>HRV (ms)</span></div>
-              <div className="stat"><b>{rec.resting_hr ?? '–'}</b><span>hartslag nacht</span></div>
-              <div className="stat"><b>{hours(rec.sleep_duration_s)}</b><span>slaap{rec.sleep_score ? ` · score ${rec.sleep_score}` : ''}</span></div>
-            </div>
-          </div>
-        ) : <p className="muted">{rec === null ? 'Nog geen Nightly Recharge van vannacht. Sync je horloge met de Polar Flow-app.' : 'Laden…'}</p>}
-      </div>
+      {rec !== undefined && <RecoveryCard rows={recRows} today={today} />}
 
       <div className="card">
         <h2>Gepland</h2>

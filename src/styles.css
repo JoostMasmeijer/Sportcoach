@@ -212,3 +212,33 @@ table.laps th { font-weight: 600; color: var(--muted); font-size: 0.78rem; }
 .light-dot.green { background: var(--ok-bar); } .light-dot.orange { background: var(--warn-bar); } .light-dot.red { background: var(--alert-bar); }
 textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; line-height: 1.5; }
 .back { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: none; font-weight: 600; }
+
+/* ---- Morning check ---- */
+.recovery { padding: 18px 16px; }
+.recovery.green { background: linear-gradient(180deg, var(--ok-bg), var(--surface) 55%); }
+.recovery.orange { background: linear-gradient(180deg, var(--warn-bg), var(--surface) 55%); }
+.recovery.red { background: linear-gradient(180deg, var(--alert-bg), var(--surface) 55%); }
+.recovery-hero { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+.recovery-badge { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 800; color: #fff; }
+.recovery-badge.green { background: var(--ok-bar); } .recovery-badge.orange { background: var(--warn-bar); } .recovery-badge.red { background: var(--alert-bar); }
+.recovery-kicker { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+.recovery-title { font-size: 1.35rem; font-weight: 800; line-height: 1.2; }
+.recovery-advice { color: var(--text); margin-top: 2px; }
+.nr { margin-bottom: 12px; }
+.nr-scale { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 6px; }
+.nr-scale span { height: 8px; border-radius: 4px; background: var(--border); }
+.nr-scale span.on.sred { background: var(--alert-bar); } .nr-scale span.on.sorange { background: var(--warn-bar); } .nr-scale span.on.sgreen { background: var(--ok-bar); }
+.metrics { display: grid; gap: 8px; }
+.metric { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.metric-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.metric-label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.metric-value { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.metric-value small { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.metric-hint { font-size: 0.8rem; color: var(--muted); }
+.vchip { font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.vchip.better { background: var(--ok-bg); color: var(--ok-fg); } .vchip.normal { background: var(--info-bg); color: var(--info-fg); } .vchip.worse { background: var(--alert-bg); color: var(--alert-fg); }
+.strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; }
+.strip-day { display: grid; justify-items: center; gap: 4px; }
+.strip-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #fff; background: var(--border); }
+.strip-dot.green { background: var(--ok-bar); } .strip-dot.orange { background: var(--warn-bar); } .strip-dot.red { background: var(--alert-bar); }
+.strip-label { font-size: 0.72rem; color: var(--muted); }
