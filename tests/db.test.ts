@@ -91,6 +91,14 @@ describe('database schema', () => {
     await db.exec('reset role')
   })
 
+  it('lets the service role (Edge Functions) read and write app tables', async () => {
+    await db.exec('set role service_role')
+    await db.query(`insert into public.polar_link (user_id, polar_user_id) values ('${B}', 42)`)
+    const r = await db.query(`update public.polar_link set last_sync_status = 'ok' where user_id = '${B}' returning last_sync_status`)
+    expect(r.rows).toEqual([{ last_sync_status: 'ok' }])
+    await db.exec('reset role')
+  })
+
   it('only allows Monday as week start', async () => {
     await expect(as(A, `insert into public.week_plans (week_start) values ('2026-11-25')`)).rejects.toThrow()
     await as(A, `insert into public.week_plans (week_start) values ('2026-11-23')`)
