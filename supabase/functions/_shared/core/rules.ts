@@ -18,6 +18,8 @@ export interface RulesConfig {
   intervalRecoveryMinHr: number | null
   /** Max distance per run in km; null = no cap */
   maxRunDistanceKm: number | null
+  /** The cap applies from this date (YYYY-MM-DD); earlier runs are not judged by it */
+  maxRunDistanceSince: string | null
   /** Warn when distance or duration exceeds the plan by more than this % */
   overPlanPct: number
   /** Minimum low-intensity (Z1–Z2) share over 4 weeks */
@@ -39,6 +41,7 @@ export const DEFAULT_RULES: RulesConfig = {
   intervalCeilingHr: null,
   intervalRecoveryMinHr: null,
   maxRunDistanceKm: null,
+  maxRunDistanceSince: null,
   overPlanPct: 10,
   lowShareMin: 0.75,
   footballProximity: true,

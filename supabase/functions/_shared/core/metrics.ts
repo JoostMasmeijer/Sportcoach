@@ -20,6 +20,8 @@ export interface AnalysisInput {
   /** Local dates (YYYY-MM-DD) with football, played or planned, around this session. */
   footballDates: string[]
   log: SessionLogEntry | null
+  /** The athlete's own correction of the session type. */
+  intensityOverride?: IntensityClass | null
 }
 
 export interface PlanMatch {
@@ -67,9 +69,16 @@ function shareAbove(series: Series | null, hr: number | null): number | null {
   return valid.filter((v) => v > hr).length / valid.length
 }
 
+const RACE_DISTANCES = [5000, 10000, 15000, 21097.5, 42195]
+/** Within 3 % of a standard race distance. */
+export function nearRaceDistance(m: number | null): boolean {
+  return m != null && RACE_DISTANCES.some((d) => Math.abs(m - d) / d <= 0.03)
+}
+
 export function classifyIntensity(
-  session: SessionCore, series: Series | null, zoneSeconds: number[], planned: PlannedSession | null,
+  session: SessionCore, series: Series | null, zoneSeconds: number[], planned: PlannedSession | null, override?: IntensityClass | null,
 ): IntensityClass {
+  if (override) return override
   if (session.sport === 'football') return 'football'
   if (session.sport !== 'running') return 'other' // cycling, walking, other
   const total = zoneSeconds.reduce((a, b) => a + b, 0)
@@ -79,10 +88,20 @@ export function classifyIntensity(
   if (!total) return plannedClass ?? 'easy'
   const high = (zoneSeconds[2] + zoneSeconds[3] + zoneSeconds[4]) / total
   const veryHigh = (zoneSeconds[3] + zoneSeconds[4]) / total
-  const blocks = series ? workBlocks(series).work.length : 0
+  // Interval only when the fast blocks are also clearly harder (HR ≥ 8 bpm above the recoveries)
+  let blocks = 0
+  if (series) {
+    const { work, recovery } = workBlocks(series)
+    const avgHr = (bs: typeof work) => {
+      const v = bs.flatMap((b) => sliceValues(series.hr, b))
+      return v.length ? v.reduce((a, c) => a + c, 0) / v.length : null
+    }
+    const wh = avgHr(work), rh = avgHr(recovery)
+    blocks = wh != null && rh != null && wh - rh >= 8 ? work.length : 0
+  }
   if (blocks >= 3 || (plannedClass === 'interval' && blocks >= 2)) return 'interval'
   if (high < 0.25) return plannedClass === 'race' ? 'race' : 'easy'
-  if (plannedClass === 'race' || (veryHigh > 0.5 && session.durationS <= 75 * 60)) return 'race'
+  if (plannedClass === 'race' || (veryHigh > 0.5 && (session.durationS <= 75 * 60 || nearRaceDistance(session.distanceM)))) return 'race'
   return 'tempo'
 }
 
@@ -114,7 +133,7 @@ export function analyzeSession(input: AnalysisInput): SessionAnalysis {
   const { session, series, settings, planned, weather, log } = input
   const r = resolveRules(input.rules, settings)
   const zoneSeconds = r.zones && series ? timeInZones(series, r.zones) : [0, 0, 0, 0, 0]
-  const cls = classifyIntensity(session, series, zoneSeconds, planned)
+  const cls = classifyIntensity(session, series, zoneSeconds, planned, input.intensityOverride)
   const isRun = session.sport === 'running'
   const isEasy = isRun && (cls === 'easy' || planned?.type === 'easy' || planned?.type === 'long')
   const temp = weather?.tempC ?? null
@@ -179,7 +198,8 @@ export function analyzeSession(input: AnalysisInput): SessionAnalysis {
   }
 
   // Distance cap
-  if (isRun && r.maxRunDistanceKm != null && session.distanceM != null && session.distanceM / 1000 > r.maxRunDistanceKm) {
+  const capActive = !r.maxRunDistanceSince || session.localDate >= r.maxRunDistanceSince
+  if (isRun && capActive && r.maxRunDistanceKm != null && session.distanceM != null && session.distanceM / 1000 > r.maxRunDistanceKm) {
     warnings.push({
       code: 'distance_cap', level: 'alert', short: 'boven afstandslimiet',
       message: `${fmtKm(session.distanceM)} km gelopen, boven je huidige limiet van ${fmtNum(r.maxRunDistanceKm, 1)} km per run.`,

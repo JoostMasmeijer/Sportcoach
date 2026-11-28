@@ -185,6 +185,26 @@ describe('session analysis and warnings', () => {
     expect(a.warnings.find((w) => w.code === 'interval_recovery_low')!.message).toContain('rond 138 bpm')
   })
 
+  it('recognises a long race and honours a manual correction', () => {
+    const s = makeSeries(6300, () => 12.06, () => 176) // fictitious half marathon, 1:45
+    const a = analyzeSession(base({ session: coreFrom(s), series: s }))
+    expect(a.intensityClass).toBe('race')
+    expect(a.bottomLine).toMatch(/^Wedstrijd\/test 21,1 km/)
+    expect(analyzeSession(base({ session: coreFrom(s), series: s, intensityOverride: 'tempo' })).intensityClass).toBe('tempo')
+  })
+
+  it('applies the distance cap only from its start date', () => {
+    const s = makeSeries(3300, () => 10.8, () => 138)
+    const rules = mergeRules({ maxRunDistanceKm: 8, maxRunDistanceSince: '2026-03-11' })
+    expect(analyzeSession(base({ session: coreFrom(s, 'running', '2026-03-10'), series: s, rules })).warnings.map((w) => w.code)).not.toContain('distance_cap')
+    expect(analyzeSession(base({ session: coreFrom(s, 'running', '2026-03-12'), series: s, rules })).warnings.map((w) => w.code)).toContain('distance_cap')
+  })
+
+  it('does not call a long run with pace changes an interval session', () => {
+    const s = makeSeries(6000, (t) => (Math.floor(t / 400) % 2 ? 11.5 : 9.5), () => 145) // speed varies, HR steady
+    expect(analyzeSession(base({ session: coreFrom(s), series: s })).intensityClass).not.toBe('interval')
+  })
+
   it('signals hard sessions next to football', () => {
     const s = makeSeries(1800, () => 13.5, () => 168)
     const a = analyzeSession(base({ session: coreFrom(s, 'running', '2026-03-12'), series: s, footballDates: ['2026-03-11'] }))

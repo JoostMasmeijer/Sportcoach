@@ -233,6 +233,11 @@ export function Settings() {
       <Group title="Analyse">
         <Section icon="⚑" title="Waarschuwingen" value={rules.maxRunDistanceKm ? `max ${String(rules.maxRunDistanceKm).replace('.', ',')} km per run` : 'standaard'}>
           <NumField label="Maximale afstand per run" suffix="km, leeg = geen limiet" step={0.1} value={rules.maxRunDistanceKm} onChange={(v) => setRules({ ...rules, maxRunDistanceKm: v })} />
+          {rules.maxRunDistanceKm != null && (
+            <label className="field"><span>Limiet geldt vanaf <span className="muted">(eerdere runs tellen niet mee)</span></span>
+              <input type="date" value={rules.maxRunDistanceSince ?? ''} onChange={(e) => setRules({ ...rules, maxRunDistanceSince: e.target.value || null })} />
+            </label>
+          )}
           <NumField label="Rustige run: gem. hartslag hoogstens" suffix="bpm, leeg = bovengrens rustige band" value={rules.easyAvgHrMax} onChange={(v) => setRules({ ...rules, easyAvgHrMax: v })} />
           <NumField label="Rustige run: plafond" suffix="bpm, leeg = top Z2" value={rules.easyCeilingHr} onChange={(v) => setRules({ ...rules, easyCeilingHr: v })} />
           <NumField label="Rustige run: max. tijd boven plafond" suffix="%" value={Math.round(rules.easyCeilingMaxShare * 100)} onChange={(v) => setRules({ ...rules, easyCeilingMaxShare: (v ?? 10) / 100 })} />

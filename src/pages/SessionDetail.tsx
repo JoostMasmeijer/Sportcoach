@@ -5,7 +5,7 @@ import { SessionSeries, ZoneBar } from '../components/Charts'
 import { WeatherDetails, type WeatherJson } from '../components/WeatherDetails'
 import { LogFields, LogSheet } from '../components/LogSheet'
 import { Term } from '../components/Term'
-import { getSessionDetail, getShoes, saveLog, setSessionShoe, type LapRow, type LogRow, type SamplesRow, type SessionRow, type ShoeRow } from '../lib/queries'
+import { getSessionDetail, getShoes, saveLog, setIntensityOverride, setSessionShoe, type LapRow, type LogRow, type SamplesRow, type SessionRow, type ShoeRow } from '../lib/queries'
 import { getSettings } from '../lib/data'
 import { discussWithCoach, fmtDay, fmtTime, sessionTone, SPORT_LABEL, TYPE_LABEL } from '../lib/ui'
 import { fmtDuration, fmtKm, fmtNum, fmtPace } from '../../supabase/functions/_shared/core/format'
@@ -112,6 +112,18 @@ export function SessionDetail() {
         )}
 
         <div className="card"><h2>Omstandigheden</h2><WeatherDetails w={s.weather as WeatherJson | null} /></div>
+
+        {isRun && (
+          <div className="card">
+            <label className="field"><span>Soort training</span>
+              <select value={s.intensity_override ?? ''} onChange={async (e) => { await setIntensityOverride(s.id, e.target.value || null); load() }}>
+                <option value="">Automatisch ({TYPE_LABEL[(m?.intensity_class && !s.intensity_override ? m.intensity_class : 'other')] ?? 'herkend'})</option>
+                {['easy', 'interval', 'tempo', 'race'].map((k) => <option key={k} value={k}>{TYPE_LABEL[k]}</option>)}
+              </select>
+              <span className="muted small">Klopt de herkende soort niet, bijvoorbeeld bij een wedstrijd? Kies hem hier; de analyse rekent dan opnieuw.</span>
+            </label>
+          </div>
+        )}
 
         {isRun && shoes.length > 0 && (
           <div className="card">

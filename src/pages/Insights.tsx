@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BarChart, LineChart, ShareBars } from '../components/Charts'
 import { Goals } from '../components/Goals'
+import { GoalBanner } from '../components/GoalBanner'
 import { BreathingCard } from '../components/BreathingCard'
 import { listRecovery, listSessions, type RecoveryRow, type SessionRow } from '../lib/queries'
 import { getRules, getSettings } from '../lib/data'
@@ -120,6 +121,7 @@ export function Insights() {
   return (
     <section>
       <h1>Inzichten</h1>
+      <GoalBanner />
       <div className="seg" role="group" aria-label="Periode" style={{ marginBottom: 12 }}>
         {PERIODS.map(([w, l]) => <button key={w} className={weeks === w ? 'on' : ''} onClick={() => setWeeks(w)}>{l}</button>)}
       </div>
@@ -188,7 +190,7 @@ export function Insights() {
           <LineChart points={d.drift} yFmt={(v) => `${fmtNum(v, 0)} %`} xFmt={(x) => short(numDay(x))} emptyText="Nog geen rustige runs met genoeg data." />
         </Insight>
 
-        <Goals recent={(rows ?? []).filter((r) => r.local_date >= addDays(today, -56))} />
+        <div id="doelen"><Goals recent={(rows ?? []).filter((r) => r.local_date >= addDays(today, -56))} /></div>
       </>}
     </section>
   )

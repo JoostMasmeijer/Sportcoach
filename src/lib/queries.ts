@@ -32,6 +32,7 @@ export interface SessionRow {
   ascent_m: number | null
   cardio_load: number | null
   running_index: number | null
+  intensity_override: string | null
   hr_source: string
   device: string | null
   shoe_id: string | null
@@ -52,7 +53,7 @@ export interface LogRow {
 export interface LapRow { lap_index: number; duration_s: number; distance_m: number | null; hr_avg: number | null; hr_max: number | null; pace_s_per_km: number | null }
 export interface SamplesRow { interval_s: number; t_s: number[]; hr: (number | null)[] | null; speed_kmh: (number | null)[] | null; distance_m: (number | null)[] | null }
 
-const SESSION_COLS = 'id, sport, source, start_time, local_date, duration_s, distance_m, hr_avg, hr_max, pace_s_per_km, ascent_m, cardio_load, running_index, hr_source, device, shoe_id, weather, session_metrics(*), session_log(*)'
+const SESSION_COLS = 'id, sport, source, start_time, local_date, duration_s, distance_m, hr_avg, hr_max, pace_s_per_km, ascent_m, cardio_load, running_index, intensity_override, hr_source, device, shoe_id, weather, session_metrics(*), session_log(*)'
 
 const n = (v: unknown) => (v == null ? null : Number(v))
 function normalize(r: Record<string, unknown>): SessionRow {
@@ -285,4 +286,10 @@ export async function applySuggestion(plannedId: string, oldNotes: string | null
     notes: oldNotes ? `${oldNotes} · ${s.note}` : s.note,
   }).eq('id', plannedId)
   if (error) throw error
+}
+
+export async function setIntensityOverride(sessionId: string, value: string | null): Promise<void> {
+  const { error } = await supabase.from('sessions').update({ intensity_override: value }).eq('id', sessionId)
+  if (error) throw error
+  await recompute([sessionId])
 }

@@ -92,6 +92,7 @@ export async function recomputeMetrics(userId: string, sessionId: string): Promi
     settings, rules, planned, weather,
     footballDates: await footballDatesAround(userId, s.local_date, settings),
     log: logEntry,
+    intensityOverride: s.intensity_override ?? null,
   })
 
   must(await admin.from('session_metrics').upsert({
