@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import { arrivedForPassword, configOk } from './lib/supabase'
 import { BASE } from './lib/base'
@@ -8,10 +8,9 @@ import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
 import { Placeholder } from './pages/Placeholder'
 import { Today } from './pages/Today'
-import { Sessions } from './pages/Sessions'
 import { SessionDetail } from './pages/SessionDetail'
-import { Trends } from './pages/Trends'
-import { Week } from './pages/Week'
+import { Insights } from './pages/Insights'
+import { Training } from './pages/Training'
 import { CoachProfile } from './pages/CoachProfile'
 import { OAuthConsent } from './pages/OAuthConsent'
 import { Settings } from './pages/Settings'
@@ -28,13 +27,18 @@ function Routed() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Today />} />
-        <Route path="sessies" element={<Sessions />} />
+        <Route path="training" element={<Training />} />
         <Route path="sessies/:id" element={<SessionDetail />} />
-        <Route path="trends" element={<Trends />} />
-        <Route path="week" element={<Week />} />
-        <Route path="instellingen" element={<Settings />} />
+        <Route path="inzichten" element={<Insights />} />
+        <Route path="ik" element={<Settings />} />
         <Route path="import" element={<Import />} />
-        <Route path="instellingen/coachprofiel" element={<CoachProfile />} />
+        <Route path="ik/coachprofiel" element={<CoachProfile />} />
+        {/* old addresses */}
+        <Route path="sessies" element={<Navigate to="/training?tab=sessies" replace />} />
+        <Route path="week" element={<Navigate to="/training" replace />} />
+        <Route path="trends" element={<Navigate to="/inzichten" replace />} />
+        <Route path="instellingen" element={<Navigate to="/ik" replace />} />
+        <Route path="instellingen/coachprofiel" element={<Navigate to="/ik/coachprofiel" replace />} />
         <Route path="*" element={<Placeholder title="Niet gevonden" line="Deze pagina bestaat niet." />} />
       </Route>
     </Routes>

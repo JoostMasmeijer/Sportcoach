@@ -183,7 +183,7 @@ function buildServer(db: SupabaseClient, userId: string) {
   }, async ({ metric, weeks }) => {
     const from = addDays(weekStart(today()), -7 * (weeks - 1))
     if (metric === 'recovery') {
-      return ok(must(await db.from('recovery_daily').select('date, status, nightly_recharge_status, hrv_avg_ms, resting_hr, sleep_duration_s, sleep_score').gte('date', from).order('date')))
+      return ok(must(await db.from('recovery_daily').select('date, status, nightly_recharge_status, hrv_avg_ms, resting_hr, breathing_rate, sleep_duration_s, sleep_score, day_hr_rest, load_status, load_ratio').gte('date', from).order('date')))
     }
     const rows = must(await db.from('sessions').select(SESSION_COLS).gte('local_date', from).order('start_time')) as Json[]
     if (metric === 'efficiency' || metric === 'drift') {
@@ -202,10 +202,10 @@ function buildServer(db: SupabaseClient, userId: string) {
 
   server.registerTool('get_recovery', {
     title: 'Herstel',
-    description: 'Daily recovery from Polar (Nightly Recharge 1–6, HRV, night heart rate, sleep) with the app\'s green/orange/red verdict, newest first.',
+    description: 'Daily recovery from Polar (Nightly Recharge 1–6, HRV, night heart rate, night breathing rate, sleep), daytime resting heart rate (lowest 30 min while awake), steps, and Polar cardio load status (strain = 7-day load, tolerance = 28-day load), with the app\'s green/orange/red verdict, newest first.',
     inputSchema: z.object({ days: z.number().int().min(1).max(90).default(14) }), annotations: RO,
   }, async ({ days }) => ok(must(await db.from('recovery_daily')
-    .select('date, status, status_reason, nightly_recharge_status, ans_charge, hrv_avg_ms, resting_hr, sleep_duration_s, sleep_score')
+    .select('date, status, status_reason, nightly_recharge_status, ans_charge, hrv_avg_ms, resting_hr, breathing_rate, sleep_duration_s, sleep_score, day_hr_rest, steps, load_status, strain, tolerance, load_ratio')
     .gte('date', addDays(today(), -days)).order('date', { ascending: false }))))
 
   server.registerTool('get_plan', {

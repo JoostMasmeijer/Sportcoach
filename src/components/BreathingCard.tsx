@@ -4,13 +4,13 @@ import { fmtDay } from '../lib/ui'
 
 const n1 = (v: number | null) => (v == null ? '–' : String(v).replace('.', ','))
 
-export function BreathingCard({ rows }: { rows: SessionRow[] }) {
+export function BreathingCard({ rows, bare = false }: { rows: SessionRow[]; bare?: boolean }) {
   const br = rows.map(breathingRowFrom)
   const a = analyzeBreathing(br)
   const recent = br.filter((r) => r.breathing != null || r.inhalerBefore != null).slice(-6).reverse()
   return (
-    <div className="card stack">
-      <h2>Ademhaling &amp; omstandigheden</h2>
+    <div className={bare ? 'stack' : 'card stack'}>
+      {!bare && <h2>Ademhaling &amp; omstandigheden</h2>}
       <p className={a.logged >= MIN_LOGS && a.strongest ? 'warning info' : 'muted small'} style={{ margin: 0 }}>{a.headline}</p>
       {a.logged > 0 && (
         <div className="stats">

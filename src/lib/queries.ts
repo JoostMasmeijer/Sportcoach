@@ -31,6 +31,7 @@ export interface SessionRow {
   pace_s_per_km: number | null
   ascent_m: number | null
   cardio_load: number | null
+  running_index: number | null
   hr_source: string
   device: string | null
   shoe_id: string | null
@@ -51,7 +52,7 @@ export interface LogRow {
 export interface LapRow { lap_index: number; duration_s: number; distance_m: number | null; hr_avg: number | null; hr_max: number | null; pace_s_per_km: number | null }
 export interface SamplesRow { interval_s: number; t_s: number[]; hr: (number | null)[] | null; speed_kmh: (number | null)[] | null; distance_m: (number | null)[] | null }
 
-const SESSION_COLS = 'id, sport, source, start_time, local_date, duration_s, distance_m, hr_avg, hr_max, pace_s_per_km, ascent_m, cardio_load, hr_source, device, shoe_id, weather, session_metrics(*), session_log(*)'
+const SESSION_COLS = 'id, sport, source, start_time, local_date, duration_s, distance_m, hr_avg, hr_max, pace_s_per_km, ascent_m, cardio_load, running_index, hr_source, device, shoe_id, weather, session_metrics(*), session_log(*)'
 
 const n = (v: unknown) => (v == null ? null : Number(v))
 function normalize(r: Record<string, unknown>): SessionRow {
@@ -113,13 +114,18 @@ export interface RecoveryRow {
   date: string; status: 'green' | 'orange' | 'red' | null; status_reason: string | null
   nightly_recharge_status: number | null; ans_charge: number | null; hrv_avg_ms: number | null
   resting_hr: number | null; sleep_duration_s: number | null; sleep_score: number | null
+  breathing_rate: number | null; day_hr_rest: number | null; day_hr_avg: number | null; steps: number | null; active_time_s: number | null
+  load_status: string | null; load_ratio: number | null; strain: number | null; tolerance: number | null; cardio_load: number | null
 }
 export async function listRecovery(fromDate: string): Promise<RecoveryRow[]> {
   const { data, error } = await supabase.from('recovery_daily')
-    .select('date, status, status_reason, nightly_recharge_status, ans_charge, hrv_avg_ms, resting_hr, sleep_duration_s, sleep_score')
+    .select('date, status, status_reason, nightly_recharge_status, ans_charge, hrv_avg_ms, resting_hr, sleep_duration_s, sleep_score, breathing_rate, day_hr_rest, day_hr_avg, steps, active_time_s, load_status, load_ratio, strain, tolerance, cardio_load')
     .gte('date', fromDate).order('date', { ascending: false })
   if (error) throw error
-  return (data ?? []).map((r) => ({ ...r, ans_charge: n(r.ans_charge), hrv_avg_ms: n(r.hrv_avg_ms) })) as RecoveryRow[]
+  return (data ?? []).map((r) => ({
+    ...r, ans_charge: n(r.ans_charge), hrv_avg_ms: n(r.hrv_avg_ms), breathing_rate: n(r.breathing_rate), load_ratio: n(r.load_ratio),
+    strain: n(r.strain), tolerance: n(r.tolerance), cardio_load: n(r.cardio_load),
+  })) as RecoveryRow[]
 }
 
 // Planning -----------------------------------------------------------------------
@@ -264,4 +270,19 @@ export async function backfillWeather(): Promise<{ filled: number; remaining: nu
   const { data, error } = await supabase.functions.invoke('weather', { body: { action: 'backfill' } })
   if (error) throw new Error('Weer ophalen lukte niet.')
   return data
+}
+
+// Day advice ----------------------------------------------------------------------
+export async function refreshToday(force = false): Promise<{ linked?: boolean; skipped?: boolean }> {
+  const { data, error } = await supabase.functions.invoke('today', { body: { action: 'refresh', force } })
+  if (error) throw error
+  return data
+}
+
+export async function applySuggestion(plannedId: string, oldNotes: string | null, s: { type: string; distanceM: number | null; durationS: number | null; targetHrMin: number | null; targetHrMax: number | null; note: string }): Promise<void> {
+  const { error } = await supabase.from('planned_sessions').update({
+    type: s.type, distance_m: s.distanceM, duration_s: s.durationS, target_hr_min: s.targetHrMin, target_hr_max: s.targetHrMax,
+    notes: oldNotes ? `${oldNotes} · ${s.note}` : s.note,
+  }).eq('id', plannedId)
+  if (error) throw error
 }

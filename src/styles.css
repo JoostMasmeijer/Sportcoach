@@ -10,7 +10,8 @@
   --warn-bg: #fdf3e1; --warn-fg: #713f12; --warn-bar: #d97706;
   --alert-bg: #fdecec; --alert-fg: #7f1d1d; --alert-bar: #dc2626;
   --info-bg: #eaf3f2; --info-fg: #134e4a; --info-bar: #0f766e;
-  --radius: 14px;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgb(16 24 22 / 0.05), 0 4px 14px rgb(16 24 22 / 0.05);
   --tabbar-h: 64px;
   color-scheme: light dark;
 }
@@ -80,7 +81,7 @@ a { color: var(--accent); }
 
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 16px; margin-bottom: 12px;
+  padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow);
 }
 
 .stack { display: grid; gap: 12px; }
@@ -138,13 +139,13 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 :root {
   --series-1: #257de0; --series-2: #f47230;
   --grid: #e8ecea; --axis: #6b7672;
-  --z1: #bcd6f6; --z2: #8ab8ef; --z3: #5597e6; --z4: #257de0; --z5: #1a5aa8;
+  --z1: #a3a8ad; --z2: #3b82f6; --z3: #22c55e; --z4: #eab308; --z5: #ef4444;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --series-1: #338ced; --series-2: #e76624;
     --grid: #22393b; --axis: #8fa19d;
-    --z1: #1f4c80; --z2: #2b6cb8; --z3: #338ced; --z4: #6aaef3; --z5: #a8d0f8;
+    --z1: #8b949b; --z2: #60a5fa; --z3: #4ade80; --z4: #facc15; --z5: #f87171;
   }
 }
 .chart { margin: 0; }
@@ -273,3 +274,59 @@ textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo
 .set-row[open] > summary .set-chevron { transform: rotate(90deg); }
 .set-row[open] > summary { background: var(--bg); }
 .set-body { padding: 14px; }
+
+@media (prefers-color-scheme: dark) { :root { --shadow: none; } }
+
+/* ---- H6B: filled icon for the active tab ---- */
+.tabbar { grid-template-columns: repeat(4, 1fr); }
+.tab svg .fill { fill: none; }
+.tab.active svg .fill { fill: currentColor; }
+
+/* ---- Plain language with the technical term small (2C) ---- */
+.term { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+
+/* ---- Day advice (1C) ---- */
+.advice-card { border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid transparent; }
+.advice-card.ok { background: var(--ok-bg); color: var(--ok-fg); }
+.advice-card.warn { background: var(--warn-bg); color: var(--warn-fg); }
+.advice-card.alert { background: var(--alert-bg); color: var(--alert-fg); }
+.advice-card.info { background: var(--info-bg); color: var(--info-fg); }
+.advice-kicker { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.8; }
+.advice-head { font-size: 1.5rem; font-weight: 800; line-height: 1.15; margin: 4px 0 6px; color: var(--text); }
+.advice-sum { color: var(--text); }
+.reasons { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; color: var(--text); font-size: 0.92rem; }
+.reasons li { display: flex; gap: 8px; align-items: flex-start; }
+.reasons .rdot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex: none; }
+.rdot.ok { background: var(--ok-bar); } .rdot.info { background: var(--info-bar); } .rdot.warn { background: var(--warn-bar); } .rdot.alert { background: var(--alert-bar); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.tile-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); color: inherit; text-decoration: none; display: block; }
+.tile-card .k { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.tile-card .v { font-size: 1.15rem; font-weight: 800; margin-top: 2px; }
+.tile-card .s { font-size: 0.8rem; color: var(--muted); }
+
+/* ---- Segmented tabs (Training, session detail) ---- */
+.segtabs { display: flex; background: var(--border); border-radius: 12px; padding: 3px; margin-bottom: 12px; position: sticky; top: env(safe-area-inset-top); z-index: 3; }
+.segtabs button { flex: 1; font: inherit; font-size: 0.9rem; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--text); }
+.segtabs button.on { background: var(--surface); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+
+/* ---- Bottom sheet (5C) ---- */
+.sheet-dim { position: fixed; inset: 0; background: rgb(0 0 0 / 0.4); z-index: 20; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.2); max-height: 90vh; overflow: auto; }
+.sheet-grip { width: 40px; height: 5px; border-radius: 3px; background: var(--border); margin: 0 auto 10px; }
+.yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.yesno button { font: inherit; min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; }
+.yesno button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+
+/* ---- Insights feed (6B) ---- */
+.insight { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 12px; overflow: hidden; }
+.insight > button.ihead { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; width: 100%; padding: 14px 16px; cursor: pointer; }
+.insight .ititle { font-weight: 800; font-size: 1.05rem; line-height: 1.25; }
+.insight .isub { color: var(--muted); font-size: 0.88rem; grid-column: 1 / -1; }
+.insight .ispark { grid-column: 1 / -1; height: 36px; }
+.insight .ibody { padding: 0 16px 16px; display: grid; gap: 10px; }
+.insight .more { font-size: 0.8rem; color: var(--accent); font-weight: 700; grid-column: 1 / -1; }
+.lap-hr { display: inline-flex; align-items: center; gap: 5px; justify-content: flex-end; }
+.lap-hr .swatch { width: 8px; height: 8px; border-radius: 50%; }
+.zone-list { grid-template-columns: 1fr; gap: 6px; }
+.zone-list li { display: grid; grid-template-columns: 12px 1fr auto 44px; gap: 8px; align-items: center; white-space: nowrap; }
+.zone-list .zp { text-align: right; }

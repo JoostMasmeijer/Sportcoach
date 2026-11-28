@@ -1,5 +1,5 @@
 /* Service worker: offline shell + Web Push. No third-party code. */
-const CACHE = 'coach-v1'
+const CACHE = 'coach-v2'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png']
 
 self.addEventListener('install', (event) => {

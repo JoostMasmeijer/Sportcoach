@@ -81,7 +81,7 @@ export function lowShareSignal(sessions: WeekSessionInput[], start: string, minS
   if (share >= minShare) return null
   return {
     code: 'low_share', level: 'warn', short: '80/20 uit balans',
-    message: `Over 4 weken was ${fmtPct(share)} van je trainingstijd laag (Z1–Z2), onder de ${fmtPct(minShare)}; voetbal telt mee als hoog.`,
+    message: `Over 4 weken was ${fmtPct(share)} van je trainingstijd rustig (Z1–Z2), onder de ${fmtPct(minShare)}; voetbal telt mee als hard.`,
     data: { lowShare: Math.round(share * 1000) / 1000, minShare, lowMin: Math.round(low / 60), highMin: Math.round(high / 60) },
   }
 }
@@ -161,7 +161,7 @@ export function plannedFootballConflicts(planned: PlannedSession[], footballDate
 export function fmtWeekLine(s: WeekSummary): string {
   const bits = [`${s.runCount}× hardlopen, ${fmtKm(s.runKm * 1000)} km`]
   if (s.footballCount) bits.push(`${s.footballCount}× voetbal`)
-  if (s.lowShare != null) bits.push(`${fmtPct(s.lowShare)} laag`)
+  if (s.lowShare != null) bits.push(`${fmtPct(s.lowShare)} rustig`)
   return bits.join(' · ') + (s.warningCount ? ` · ${s.warningCount} waarschuwing${s.warningCount > 1 ? 'en' : ''}` : '')
 }
 

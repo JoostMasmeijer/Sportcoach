@@ -9,7 +9,7 @@ import { fmtKm } from '../../supabase/functions/_shared/core/format'
 
 const FILTERS = [['all', 'Alles'], ['running', 'Hardlopen'], ['football', 'Voetbal'], ['rest', 'Overig']] as const
 
-export function Sessions() {
+export function Sessions({ embedded = false }: { embedded?: boolean } = {}) {
   const [rows, setRows] = useState<SessionRow[] | null>(null)
   const [weeks, setWeeks] = useState(8)
   const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>('all')
@@ -27,7 +27,7 @@ export function Sessions() {
   const flagged = shown.filter((s) => sessionTone(s) === 'warn' || sessionTone(s) === 'alert').length
   return (
     <section>
-      <h1>Sessies</h1>
+      {!embedded && <h1>Sessies</h1>}
       <BottomLine tone={rows && !rows.length ? 'info' : flagged ? 'warn' : 'ok'}>
         {rows == null ? 'Laden…' : !rows.length ? 'Nog geen trainingen in deze periode.'
           : `${shown.length} trainingen in de laatste ${weeks} weken${flagged ? `, ${flagged} met een waarschuwing` : ', geen waarschuwingen'}.`}

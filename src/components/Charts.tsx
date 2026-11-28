@@ -136,7 +136,7 @@ export function BarChart({ bars, yFmt, height = 160, refLine, emptyText }: {
 }
 
 /** Time in zones as one horizontal stacked bar plus a labelled list. */
-export function ZoneBar({ seconds }: { seconds: number[] }) {
+export function ZoneBar({ seconds, names }: { seconds: number[]; names?: string[] }) {
   const total = seconds.reduce((a, b) => a + b, 0)
   if (!total) return <p className="muted small">Geen hartslagdata.</p>
   const min = (s: number) => Math.round(s / 60)
@@ -147,7 +147,7 @@ export function ZoneBar({ seconds }: { seconds: number[] }) {
       </div>
       <ul className="zone-list">
         {seconds.map((s, i) => (
-          <li key={i}><span className={`swatch z${i + 1}`} />Z{i + 1} <strong>{min(s)} min</strong> <span className="muted">{Math.round((s / total) * 100)} %</span></li>
+          <li key={i}><span className={`swatch z${i + 1}`} /><span className="zl">Z{i + 1}{names ? <span className="muted"> {names[i]}</span> : null}</span><strong>{min(s)} min</strong><span className="muted zp">{Math.round((s / total) * 100)} %</span></li>
         ))}
       </ul>
     </div>
@@ -192,9 +192,11 @@ export function ShareBars({ weeks, minShare }: { weeks: { key: string; label: st
 }
 
 /** One session series against elapsed time (HR or pace). Two measures → two charts, never two axes. */
-export function SessionSeries({ t, values, yFmt, invert, label, refLines = [] }: {
+export function SessionSeries({ t, values, yFmt, invert, label, refLines = [], bands = [] }: {
   t: number[]; values: (number | null)[]; yFmt: (v: number) => string; invert?: boolean; label: string
   refLines?: { value: number; label: string }[]
+  /** Background bands, e.g. heart-rate zones: [from, to, css colour, label] */
+  bands?: { from: number; to: number; color: string; label: string }[]
 }) {
   const [sel, setSel] = useState<number | null>(null)
   const H = 150
@@ -205,6 +207,7 @@ export function SessionSeries({ t, values, yFmt, invert, label, refLines = [] }:
   // robust range: ignore the most extreme 1 % (GPS spikes)
   let lo = sorted[Math.floor(sorted.length * 0.01)], hi = sorted[Math.ceil(sorted.length * 0.99) - 1]
   for (const r of refLines) { lo = Math.min(lo, r.value); hi = Math.max(hi, r.value) }
+  lo = Math.max(lo - 5, Math.min(lo, ...bands.map((b) => b.from)))
   const ticks = niceTicks(lo, hi, 3)
   const y0 = Math.min(ticks[0], lo), y1 = Math.max(ticks[ticks.length - 1], hi)
   const xMax = t[t.length - 1] || 1
@@ -229,6 +232,14 @@ export function SessionSeries({ t, values, yFmt, invert, label, refLines = [] }:
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}
         onPointerMove={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}
         onPointerDown={(e) => pick(e.clientX, e.currentTarget.getBoundingClientRect())}>
+        {bands.map((b) => {
+          const y1b = sy(Math.max(b.from, y0)), y2b = sy(Math.min(b.to, y1))
+          if (b.to < y0 || b.from > y1) return null
+          return <g key={b.label}>
+            <rect x={PAD.l} width={W - PAD.l - PAD.r} y={Math.min(y1b, y2b)} height={Math.abs(y1b - y2b)} fill={b.color} opacity={0.16} />
+            <text className="axis" x={W - PAD.r - 2} y={Math.min(y1b, y2b) + 10} textAnchor="end" style={{ fill: b.color, opacity: 0.9, fontWeight: 700 }}>{b.label}</text>
+          </g>
+        })}
         {ticks.map((v) => (
           <g key={v}>
             <line className="grid" x1={PAD.l} x2={W - PAD.r} y1={sy(v)} y2={sy(v)} />

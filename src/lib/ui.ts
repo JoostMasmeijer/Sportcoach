@@ -6,7 +6,7 @@ export const SPORT_LABEL: Record<string, string> = {
   running: 'Hardlopen', football: 'Voetbal', cycling: 'Fietsen', walking: 'Wandelen', other: 'Overig',
 }
 export const TYPE_LABEL: Record<string, string> = {
-  easy: 'Easy run', long: 'Lange duurloop', interval: 'Intervallen', tempo: 'Tempoloop', race: 'Wedstrijd',
+  easy: 'Rustige run', long: 'Lange duurloop', interval: 'Intervallen', tempo: 'Tempoloop', race: 'Wedstrijd',
   football: 'Voetbal', rest: 'Rust', other: 'Overig',
 }
 

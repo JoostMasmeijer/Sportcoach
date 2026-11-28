@@ -132,7 +132,7 @@ export function Settings() {
     setBusy(null)
   }
 
-  if (!s) return <section><h1>Instellingen</h1><p className="muted">Laden…</p></section>
+  if (!s) return <section><h1>Ik</h1><p className="muted">Laden…</p></section>
 
   const set = (patch: Partial<SettingsRow>) => setS({ ...s, ...patch })
   const zones: Zone[] = s.zones ?? (s.hr_max ? zonesFromHrMax(s.hr_max) : [])
@@ -161,7 +161,7 @@ export function Settings() {
 
   return (
     <section>
-      <h1>Instellingen</h1>
+      <h1>Ik</h1>
       <BottomLine tone={line[0]}>{line[1]}</BottomLine>
 
       <Group title="Jij">
@@ -219,7 +219,7 @@ export function Settings() {
         </Section>
         <Section icon="✎" title="Coachprofiel" value="voor de AI-coach">
           <p className="muted small">Je profiel voor de AI-coach (markdown). Alleen in je eigen database.</p>
-          <Link className="btn" to="/instellingen/coachprofiel">Coachprofiel bewerken</Link>
+          <Link className="btn" to="/ik/coachprofiel">Coachprofiel bewerken</Link>
         </Section>
       </Group>
 

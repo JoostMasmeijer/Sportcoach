@@ -1,7 +1,8 @@
 // Storing Polar data and (re)computing session metrics.
 import { admin, SUPABASE_URL } from './server.ts'
 import * as polar from './polar.ts'
-import { downsample, mapExercise, pick, type MappedExercise } from './core/polar.ts'
+import { downsample, mapExercise, parseIsoDuration, pick, type MappedExercise } from './core/polar.ts'
+import { daytimeHr } from './core/daily.ts'
 import { computeLaps } from './core/series.ts'
 import { addDays, analyzeSession } from './core/metrics.ts'
 import { mergeRules } from './core/rules.ts'
@@ -137,6 +138,7 @@ export async function storeExercise(userId: string, m: MappedExercise, source: '
     distance_m: m.distanceM, hr_avg: m.hrAvg, hr_max: m.hrMax, pace_s_per_km: m.paceSPerKm, ascent_m: m.ascentM,
     descent_m: m.descentM, calories: m.calories, cardio_load: m.cardioLoad, training_load: m.trainingLoad,
     hr_source: m.hrSource, device: m.device, raw: m.raw,
+    running_index: m.raw?.['running-index'] ?? m.raw?.running_index ?? m.raw?.runningIndex ?? null,
   }
   if (shoeId) row.shoe_id = shoeId
   if (weather) row.weather = weather
@@ -264,4 +266,64 @@ export async function backfillWeather(userId: string, limit = 20): Promise<{ fil
     if (w) { filled++; await recomputeMetrics(userId, s.id) }
   }
   return { filled, remaining: Math.max(0, (count ?? 0) - (data?.length ?? 0)) }
+}
+
+// Daily signals ---------------------------------------------------------------------
+
+function hrDaysFrom(raw: Json): { date: string; samples: Json[] }[] {
+  const list: Json[] = Array.isArray(raw) ? raw : raw ? [raw] : []
+  return list.filter((d) => d?.date).map((d) => ({ date: String(d.date), samples: d.heart_rate_samples ?? d.samples ?? [] }))
+}
+
+/** Daytime HR, cardio load status, activity and (if the watch supports it) skin temperature for a date range. */
+export async function syncDailySignals(userId: string, token: string, from: string, to: string) {
+  const out = { hrDays: 0, loadDays: 0, activityDays: 0, skinDays: 0 }
+  const up = async (rows: Json[]) => {
+    if (!rows.length) return
+    const { error } = await admin.from('recovery_daily').upsert(rows.map((r) => ({ user_id: userId, ...r })), { onConflict: 'user_id,date', defaultToNull: false })
+    if (error) throw new Error(error.message)
+  }
+  // Continuous heart rate (range; fall back to per-day for short ranges)
+  let hr = hrDaysFrom(await polar.listContinuousHr(token, from, to).catch(() => null))
+  if (!hr.length && Date.parse(to) - Date.parse(from) <= 2 * 86_400_000) {
+    for (let d = from; d <= to; d = addDays(d, 1)) hr.push(...hrDaysFrom(await polar.getContinuousHr(token, d).catch(() => null)))
+  }
+  hr = hr.filter((d) => d.date >= from && d.date <= to)
+  const hrRows = hr.map((d) => ({ date: d.date, ...(() => { const x = daytimeHr(d.samples); return { day_hr_rest: x?.rest ?? null, day_hr_avg: x?.avg ?? null, day_hr_samples: x?.samples ?? 0 } })() }))
+  await up(hrRows); out.hrDays = hrRows.filter((r) => r.day_hr_rest != null).length
+
+  // Cardio load status (last 28 days)
+  const loads = (await polar.listCardioLoad(token).catch(() => [])).filter((l: Json) => l?.date >= from && l?.date <= to)
+  await up(loads.map((l: Json) => ({
+    date: l.date, cardio_load: l.cardio_load ?? null, strain: l.strain ?? null, tolerance: l.tolerance ?? null,
+    load_ratio: l.cardio_load_ratio ?? null, load_status: l.cardio_load_status && l.cardio_load_status !== 'LOAD_STATUS_NOT_AVAILABLE' ? l.cardio_load_status : null,
+  })))
+  out.loadDays = loads.length
+
+  // Daily activity (steps, active time)
+  const acts = await polar.listActivities(token, from, to).catch(() => [])
+  const actRows = acts.map((a: Json) => ({
+    date: String(a.start_time ?? a.date ?? '').slice(0, 10), steps: a.steps ?? null, active_time_s: a.active_duration ? parseIsoDuration(a.active_duration) : null,
+  })).filter((r: Json) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+  await up(actRows); out.activityDays = actRows.length
+
+  // Skin temperature (Elixir; not all watches)
+  const skin = await polar.listSkinTemperature(token, from, to)
+  const skinList: Json[] = Array.isArray(skin) ? skin : skin?.data ?? skin?.skin_temperatures ?? []
+  const skinRows = skinList.map((s: Json) => ({ date: String(s.sleep_date ?? s.date ?? '').slice(0, 10), skin_temp_dev: s.sleep_skin_temperature_deviation_celsius ?? s.deviation ?? null }))
+    .filter((r: Json) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.skin_temp_dev != null)
+  await up(skinRows); out.skinDays = skinRows.length
+  return out
+}
+
+/** Fresh data for "Vandaag": last night's recovery and yesterday/today signals. Throttled to once per 20 min. */
+export async function refreshToday(userId: string, token: string, today: string, force = false) {
+  const { data: row } = await admin.from('recovery_daily').select('refreshed_at').eq('user_id', userId).eq('date', today).maybeSingle()
+  if (!force && row?.refreshed_at && Date.now() - Date.parse(row.refreshed_at) < 20 * 60_000) return { skipped: true }
+  const yesterday = addDays(today, -1)
+  const [nr, sleep] = await Promise.all([polar.getNightlyRecharge(token, today).catch(() => null), polar.getSleep(token, today).catch(() => null)])
+  await storeRecovery(userId, today, nr, sleep)
+  const signals = await syncDailySignals(userId, token, yesterday, today)
+  await admin.from('recovery_daily').upsert({ user_id: userId, date: today, refreshed_at: new Date().toISOString() }, { onConflict: 'user_id,date', defaultToNull: false })
+  return { skipped: false, nightlyRecharge: !!nr, sleep: !!sleep, ...signals }
 }

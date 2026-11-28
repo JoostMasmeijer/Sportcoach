@@ -1,72 +1,138 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BottomLine, type Tone } from '../components/BottomLine'
 import { RecoveryCard } from '../components/RecoveryCard'
 import { WeatherDetails } from '../components/WeatherDetails'
-import { getForecast, getWeekPlans, listRecovery, listSessions, type Forecast, type PlannedRow, type RecoveryRow, type SessionRow } from '../lib/queries'
-import { discussWithCoach, fmtDay, sessionTone, SPORT_LABEL, todayLocal, TYPE_LABEL } from '../lib/ui'
-import { recoveryAdvice } from '../../supabase/functions/_shared/core/recovery'
+import { LogSheet } from '../components/LogSheet'
+import {
+  applySuggestion, getForecast, getWeekPlans, listRecovery, listSessions, refreshToday,
+  type Forecast, type PlannedRow, type RecoveryRow, type SessionRow,
+} from '../lib/queries'
+import { getRules, getSettings, type SettingsRow } from '../lib/data'
+import { discussWithCoach, fmtDay, sessionTone, SPORT_LABEL, todayLocal } from '../lib/ui'
 import { addDays } from '../../supabase/functions/_shared/core/metrics'
 import { weekStart } from '../../supabase/functions/_shared/core/weekly'
-import { fmtKm } from '../../supabase/functions/_shared/core/format'
+import { dayAdvice, LOAD_STATUS_NL, type DayAdvice } from '../../supabase/functions/_shared/core/daily'
+import { DEFAULT_RULES, type RulesConfig } from '../../supabase/functions/_shared/core/rules'
+import type { PlanType } from '../../supabase/functions/_shared/core/types'
 
-const STATUS_NL = { green: 'Goed hersteld', orange: 'Half hersteld', red: 'Niet goed hersteld' } as const
-
+const avg = (xs: (number | null | undefined)[]) => {
+  const v = xs.filter((x): x is number => x != null)
+  return v.length >= 5 ? v.reduce((a, b) => a + b, 0) / v.length : null
+}
+const isoDow = (d: string) => new Date(`${d}T12:00:00`).getDay() || 7
 
 export function Today() {
-  const [rec, setRec] = useState<RecoveryRow | null | undefined>(undefined)
-  const [recRows, setRecRows] = useState<RecoveryRow[]>([])
-  const [planned, setPlanned] = useState<PlannedRow[]>([])
-  const [last, setLast] = useState<SessionRow | null>(null)
-  const [err, setErr] = useState(false)
-  const [wx, setWx] = useState<Forecast | null>(null)
   const today = todayLocal()
+  const [rec, setRec] = useState<RecoveryRow[] | null>(null)
+  const [planned, setPlanned] = useState<PlannedRow[]>([])
+  const [sessions, setSessions] = useState<SessionRow[]>([])
+  const [settings, setSettings] = useState<SettingsRow | null>(null)
+  const [rules, setRules] = useState<RulesConfig>(DEFAULT_RULES)
+  const [wx, setWx] = useState<Forecast | null>(null)
+  const [showWhy, setShowWhy] = useState(false)
+  const [sheet, setSheet] = useState<SessionRow | null>(null)
+  const [applied, setApplied] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  const [err, setErr] = useState(false)
 
-  useEffect(() => {
-    Promise.all([listRecovery(addDays(today, -28)), getWeekPlans([weekStart(today)]), listSessions({ limit: 1 })])
-      .then(([r, w, s]) => {
-        setRec(r.find((x) => x.date === today) ?? null)
-        setRecRows(r)
-        const todays = w.planned.filter((p) => p.date === today)
-        setPlanned(todays)
-        const t = todays.find((p) => p.planned_time)?.planned_time?.slice(0, 5)
-          ?? `${String(Math.min(23, new Date().getHours() + 1)).padStart(2, '0')}:00`
-        getForecast(today, t).then(setWx).catch(() => setWx(null))
-        setLast(s[0] ?? null)
-      })
-      .catch(() => setErr(true))
+  const load = useCallback(async () => {
+    const [r, w, s, st, ru] = await Promise.all([
+      listRecovery(addDays(today, -28)),
+      getWeekPlans([weekStart(today), weekStart(addDays(today, 1))]),
+      listSessions({ from: addDays(today, -3) }),
+      getSettings(), getRules(),
+    ])
+    setRec(r); setSessions(s); setSettings(st); setRules(ru)
+    setPlanned(w.planned.filter((p) => p.date >= today && p.date <= addDays(today, 1)))
+    const t = w.planned.find((p) => p.date === today && p.planned_time)?.planned_time?.slice(0, 5)
+      ?? `${String(Math.min(23, new Date().getHours() + 1)).padStart(2, '0')}:00`
+    getForecast(today, t).then(setWx).catch(() => setWx(null))
   }, [today])
 
-  const main = planned.find((p) => p.type !== 'rest') ?? planned[0] ?? null
-  const advice = recoveryAdvice(rec?.status ?? null, main?.type ?? null)
-  let line: [Tone, string]
-  if (err) line = ['alert', 'Gegevens laden lukte niet. Controleer je verbinding.']
-  else if (rec === undefined) line = ['info', 'Laden…']
-  else if (advice) line = ['alert', advice]
-  else if (rec?.status) {
-    const t: Tone = rec.status === 'green' ? 'ok' : rec.status === 'orange' ? 'warn' : 'alert'
-    line = [t, `${STATUS_NL[rec.status]}${main ? ` · vandaag ${TYPE_LABEL[main.type]?.toLowerCase() ?? main.type}` : ' · niets gepland'}.`]
-  } else line = ['info', main ? `Vandaag gepland: ${TYPE_LABEL[main.type] ?? main.type}. Nog geen herstelgegevens van vannacht.` : 'Nog geen herstelgegevens van vannacht en niets gepland.']
+  useEffect(() => {
+    load().catch(() => setErr(true))
+    // pull fresh data from Polar (throttled server-side), then reload
+    refreshToday().then((r) => { if (r?.linked && !r.skipped) load().catch(() => {}) }).catch(() => {})
+  }, [load])
+
+  const todays = planned.filter((p) => p.date === today)
+  const main = todays.find((p) => p.type !== 'rest') ?? todays[0] ?? null
+  const last = sessions[0] ?? null
+
+  const advice: DayAdvice | null = useMemo(() => {
+    if (!rec || !settings) return null
+    const todayRec = rec.find((r) => r.date === today) ?? null
+    const hist = rec.filter((r) => r.date < today)
+    const yesterday = rec.find((r) => r.date === addDays(today, -1))
+    const fb = (d: string) => sessions.some((s) => s.sport === 'football' && s.local_date === d)
+      || planned.some((p) => p.type === 'football' && p.date === d) || (d > today && settings.football_days.includes(isoDow(d)))
+    const complaint = sessions.find((s) => s.session_log?.complaint)?.session_log?.complaint ?? null
+    return dayAdvice({
+      today,
+      planned: main ? { date: main.date, type: main.type as PlanType, distanceM: main.distance_m, durationS: main.duration_s, targetHrMin: main.target_hr_min, targetHrMax: main.target_hr_max, plannedTime: main.planned_time } : null,
+      recovery: todayRec ? { status: todayRec.status, nrStatus: todayRec.nightly_recharge_status, sleepS: todayRec.sleep_duration_s, sleepScore: todayRec.sleep_score, hrv: todayRec.hrv_avg_ms, nightHr: todayRec.resting_hr, breathingRate: todayRec.breathing_rate } : null,
+      baseline: { hrv: avg(hist.map((r) => r.hrv_avg_ms)), nightHr: avg(hist.map((r) => r.resting_hr)), dayHrRest: avg(hist.filter((r) => r.date < addDays(today, -1)).map((r) => r.day_hr_rest)), breathingRate: avg(hist.map((r) => r.breathing_rate)) },
+      dayHrRestYesterday: yesterday?.day_hr_rest ?? null,
+      load: todayRec?.load_status || yesterday?.load_status ? { status: todayRec?.load_status ?? yesterday?.load_status ?? null, ratio: todayRec?.load_ratio ?? yesterday?.load_ratio ?? null } : null,
+      footballYesterday: fb(addDays(today, -1)), footballTomorrow: fb(addDays(today, 1)),
+      recentComplaint: complaint,
+      weather: wx?.at ? { temp_c: wx.at.temp_c ?? null, feels_like_c: wx.at.feels_like_c ?? null, humidity_pct: wx.at.humidity_pct ?? null, air: wx.at.air ?? null } : null,
+      maxRunKm: rules.maxRunDistanceKm,
+      easyHr: settings.easy_hr_min != null && settings.easy_hr_max != null ? [settings.easy_hr_min, settings.easy_hr_max] : null,
+      heatThresholdC: rules.heatThresholdC,
+    })
+  }, [rec, settings, sessions, planned, main, wx, rules, today])
+
+  const todayRec = rec?.find((r) => r.date === today)
+  const loadNow = todayRec?.load_status ?? rec?.find((r) => r.load_status)?.load_status
+
+  if (err) return <section><h1>Vandaag</h1><p className="error">Gegevens laden lukte niet. Controleer je verbinding.</p></section>
 
   return (
     <section>
       <h1>Vandaag</h1>
-      <BottomLine tone={line[0]}>{line[1]}</BottomLine>
 
-      {rec !== undefined && <RecoveryCard rows={recRows} today={today} />}
+      {advice ? (
+        <div className={`advice-card ${advice.tone}`}>
+          <div className="advice-kicker">Advies voor vandaag</div>
+          <div className="advice-head">{advice.headline}</div>
+          <div className="advice-sum">{advice.summary}</div>
+          {advice.suggestion && main && (
+            <button className="btn primary wide" style={{ marginTop: 12, marginBottom: 0 }} disabled={applied === 'busy' || applied === 'done'} onClick={async () => {
+              setApplied('busy')
+              try { await applySuggestion(main.id, main.notes, advice.suggestion!); setApplied('done'); load() } catch { setApplied('error') }
+            }}>{applied === 'done' ? 'Plan aangepast ✓' : applied === 'busy' ? 'Bezig…' : 'Pas mijn plan aan'}</button>
+          )}
+          {applied === 'error' && <p className="error">Aanpassen lukte niet.</p>}
+          <button className="btn ghost" style={{ paddingLeft: 0, marginTop: 4 }} onClick={() => setShowWhy(!showWhy)} aria-expanded={showWhy}>
+            {showWhy ? 'Verberg waarom' : `Waarom? (${advice.reasons.length})`}
+          </button>
+          {showWhy && (
+            <ul className="reasons">
+              {advice.reasons.map((r, i) => <li key={i}><span className={`rdot ${r.tone}`} aria-hidden="true" />{r.text}</li>)}
+            </ul>
+          )}
+        </div>
+      ) : <div className="card muted">Advies wordt berekend…</div>}
 
-      <div className="card">
-        <h2>Gepland</h2>
-        {planned.length ? planned.map((p) => (
-          <div key={p.id} className="stack" style={{ gap: 4 }}>
-            <strong>{TYPE_LABEL[p.type] ?? p.type}{p.planned_time ? ` · ${p.planned_time.slice(0, 5)}` : ''}</strong>
-            <span className="muted">
-              {[p.distance_m ? `${fmtKm(p.distance_m)} km` : null, p.duration_s ? `${Math.round(p.duration_s / 60)} min` : null,
-                p.target_hr_min || p.target_hr_max ? `doel ${p.target_hr_min ?? ''}–${p.target_hr_max ?? ''} bpm` : null].filter(Boolean).join(' · ')}
-            </span>
-            {p.notes && <span className="small">{p.notes}</span>}
-          </div>
-        )) : <p className="muted">Niets gepland. <Link to="/week">Plan je week</Link>.</p>}
+      {last && !last.session_log && (
+        <button className="card nudge" style={{ width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer' }} onClick={() => setSheet(last)}>
+          <div><strong>Hoe ging je {SPORT_LABEL[last.sport].toLowerCase()} van {fmtDay(last.local_date, { weekday: 'long' })}?</strong>
+            <div className="muted small">Ademhaling, pufje en klachten: 3 tikken.</div></div>
+          <span className="pill info">Invullen</span>
+        </button>
+      )}
+
+      <div className="tiles">
+        <Link className="tile-card" to="/inzichten">
+          <div className="k">Rusthartslag overdag</div>
+          <div className="v">{rec?.find((r) => r.date === addDays(today, -1))?.day_hr_rest ?? '–'} <small className="muted">bpm</small></div>
+          <div className="s">gisteren · normaal {Math.round(avg((rec ?? []).filter((r) => r.date < addDays(today, -1)).map((r) => r.day_hr_rest)) ?? 0) || '–'}</div>
+        </Link>
+        <Link className="tile-card" to="/inzichten">
+          <div className="k">Trainingsbelasting</div>
+          <div className="v" style={{ fontSize: '1rem' }}>{loadNow ? LOAD_STATUS_NL[loadNow] ?? '–' : '–'}</div>
+          <div className="s">7 dagen t.o.v. 28 dagen</div>
+        </Link>
       </div>
 
       {wx?.available && wx.at && (
@@ -74,17 +140,10 @@ export function Today() {
           <h2>Weer om {wx.at.hour.slice(11, 16)}{main?.planned_time ? ' (je training)' : ''}</h2>
           <WeatherDetails w={wx.at} />
           {wx.advice && <p className="warning" style={{ marginTop: 8, marginBottom: 0 }}>{wx.advice}</p>}
-          <p className="muted small" style={{ marginBottom: 0 }}>Bron: Open-Meteo</p>
         </div>
       )}
 
-      {last && !last.session_log && (
-        <Link className="card nudge" style={{ textDecoration: 'none', color: 'inherit' }} to={`/sessies/${last.id}#log`}>
-          <div><strong>Hoe ging je {SPORT_LABEL[last.sport].toLowerCase()} van {fmtDay(last.local_date, { weekday: 'long' })}?</strong>
-            <div className="muted small">Vul ademhaling en pufje in (15 sec). Zo leer je wat je longen beïnvloedt.</div></div>
-          <span className="pill info">Invullen</span>
-        </Link>
-      )}
+      {rec && <details className="card"><summary style={{ fontWeight: 700, cursor: 'pointer' }}>Herstel vannacht in detail</summary><div style={{ marginTop: 10 }}><RecoveryCard rows={rec} today={today} /></div></details>}
 
       {last && (
         <div className="card">
@@ -97,9 +156,10 @@ export function Today() {
             <span className={`pill ${sessionTone(last)}`}>{sessionTone(last) === 'ok' ? 'oké' : 'let op'}</span>
           </Link>
           <button className="btn" onClick={() => discussWithCoach(last)}>Bespreek met coach</button>
-          <p className="muted small">De vraag staat dan op je klembord: plak hem in Claude.</p>
         </div>
       )}
+
+      {sheet && <LogSheet session={sheet} onClose={() => setSheet(null)} onSaved={() => load()} />}
     </section>
   )
 }

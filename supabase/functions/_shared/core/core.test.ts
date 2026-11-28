@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { coreFrom, makeSeries, SETTINGS, ZONES } from './fixtures.test-helpers.ts'
-import { analyzeSession, type AnalysisInput } from './metrics.ts'
+import { analyzeSession, signedPct, type AnalysisInput } from './metrics.ts'
 import { DEFAULT_RULES, mergeRules, resolveRules } from './rules.ts'
 import { computeLaps, decouplingPct, workBlocks } from './series.ts'
 import { lowShare, timeInZones, zoneOf, zonesFromHrMax } from './zones.ts'
@@ -125,13 +125,17 @@ describe('series analysis', () => {
 })
 
 describe('session analysis and warnings', () => {
+  it('formats heart-rate change with a sign', () => {
+    expect(signedPct(3.4)).toBe('+3 %'); expect(signedPct(-0.3)).toBe('0 %'); expect(signedPct(-2.6)).toBe('-3 %')
+  })
+
   it('produces the plan bottom line for a good easy run', () => {
     const s = makeSeries(2580, () => 10.9, (t) => 136 + (t / 2580) * 4)
     const session = coreFrom(s)
     const a = analyzeSession(base({ session, series: s, planned: plan({ type: 'easy', distanceM: 7800 }) }))
     expect(a.intensityClass).toBe('easy')
     expect(a.warnings).toEqual([])
-    expect(a.bottomLine).toMatch(/^Easy run 7,8 km, gem\. 1\d\d bpm, drift \d+ % – binnen plan$/)
+    expect(a.bottomLine).toMatch(/^Rustige run 7,8 km, gem\. 1\d\d bpm, hartslag \+\d+ % – binnen plan$/)
     expect(a.paceAtEasyHr).not.toBeNull()
   })
 
@@ -140,7 +144,7 @@ describe('session analysis and warnings', () => {
     const a = analyzeSession(base({ session: coreFrom(s), series: s, planned: plan({ type: 'easy', distanceM: 7500 }) }))
     const w = a.warnings.find((x) => x.code === 'easy_too_hard')!
     expect(w.message).toContain('gem. 150 bpm (grens 142)')
-    expect(a.bottomLine).toContain('te hard voor een easy run')
+    expect(a.bottomLine).toContain('te hard voor rustig')
   })
 
   it('flags the share above the ceiling even with an OK average', () => {
@@ -167,6 +171,7 @@ describe('session analysis and warnings', () => {
     expect(a.heatFlag).toBe(true)
     const w = a.warnings.find((x) => x.code === 'drift')!
     expect(w.message).toContain('Warm weer (24 °C)')
+    expect(w.message).toMatch(/^Je hartslag liep/)
   })
 
   it('checks interval ceiling and walking recoveries', () => {
@@ -206,7 +211,7 @@ describe('session analysis and warnings', () => {
   it('works without heart-rate data', () => {
     const session = { sport: 'running' as const, startTime: '2026-03-10T07:00:00Z', localDate: '2026-03-10', durationS: 1800, distanceM: 5000, hrAvg: null, hrMax: null }
     const a = analyzeSession(base({ session, settings: { ...SETTINGS, zones: null, hrMax: null } }))
-    expect(a.bottomLine).toBe('Easy run 5,0 km – geen plan voor vandaag')
+    expect(a.bottomLine).toBe('Rustige run 5,0 km – geen plan voor vandaag')
   })
 })
 

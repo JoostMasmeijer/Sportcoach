@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BottomLine, type Tone } from '../components/BottomLine'
+import { Term } from '../components/Term'
 import {
   deletePlanned, getWeekPlans, listSessions, saveWeekChange, savePlanned,
   type PlannedRow, type SessionRow, type WeekPlanRow,
@@ -83,7 +84,7 @@ function PlanForm({ week, draft, onDone }: { week: string; draft: Draft; onDone:
   )
 }
 
-export function Week() {
+export function Week({ embedded = false }: { embedded?: boolean } = {}) {
   const [week, setWeek] = useState(weekStart(todayLocal()))
   const [plan, setPlan] = useState<WeekPlanRow | null>(null)
   const [planned, setPlanned] = useState<PlannedRow[]>([])
@@ -123,7 +124,7 @@ export function Week() {
 
   return (
     <section>
-      <h1>Week {isoWeek(week)}</h1>
+      {embedded ? <h2 style={{ fontSize: '1.2rem' }}>Week {isoWeek(week)}</h2> : <h1>Week {isoWeek(week)}</h1>}
       <BottomLine tone={line[0]}>{line[1]}</BottomLine>
       <div className="row-between" style={{ marginBottom: 12 }}>
         <button className="btn" onClick={() => setWeek(addDays(week, -7))} aria-label="Vorige week">‹</button>
@@ -134,7 +135,7 @@ export function Week() {
       {warnings.slice(1).map((w) => <div key={w.code + w.message} className="warning">{w.message}</div>)}
 
       <div className="card stack">
-        <h2>De ene verandering van deze week</h2>
+        <h2><Term term="één-variabele-regel">Wat verandert er deze week?</Term></h2>
         <div className="two">
           <label className="field"><span>Wat verandert er?</span><input value={change.text} placeholder="bijv. lange duurloop +1 km" onChange={(e) => { setChange({ ...change, text: e.target.value }); setSaved(false) }} /></label>
           <label className="field"><span>Soort</span>

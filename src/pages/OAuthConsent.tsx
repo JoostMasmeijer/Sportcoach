@@ -48,7 +48,7 @@ export function OAuthConsent() {
             <div><strong>App:</strong> {d.client.name || 'onbekend'}</div>
             <div className="small muted">Terug naar: {d.redirect_uri}</div>
             <div className="small">De coach kan je trainingen, herstel, plannen, doelen, schoenen en coachprofiel lezen, en notities, weekplannen, je coachprofiel en sessielogs schrijven. Alleen jouw eigen gegevens.</div>
-            <div className="small muted">Intrekken kan altijd via Instellingen → Gekoppelde apps.</div>
+            <div className="small muted">Intrekken kan altijd via Ik → Claude (AI-coach).</div>
           </div>
           <button className="btn primary" disabled={busy} onClick={() => decide(true)}>Toestaan</button>
           <button className="btn" disabled={busy} onClick={() => decide(false)}>Weigeren</button>

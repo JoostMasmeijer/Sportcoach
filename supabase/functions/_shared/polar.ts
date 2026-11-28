@@ -80,6 +80,17 @@ export const getNightlyRecharge = (token: string, date: string) => getJson<Json>
 export const listSleep = (token: string) => getJson<{ nights: Json[] }>('/v3/users/sleep', bearer(token)).then((r) => r?.nights ?? [])
 export const getSleep = (token: string, date: string) => getJson<Json>(`/v3/users/sleep/${date}`, bearer(token))
 
+// Daily signals -----------------------------------------------------------------
+export const listContinuousHr = (token: string, from: string, to: string) =>
+  getJson<Json>(`/v3/users/continuous-heart-rate?from=${from}&to=${to}`, bearer(token)).then((r) => (Array.isArray(r) ? r : r?.heart_rates ?? r?.days ?? (r ? [r] : [])))
+export const getContinuousHr = (token: string, date: string) => getJson<Json>(`/v3/users/continuous-heart-rate/${date}`, bearer(token))
+export const listCardioLoad = (token: string) => getJson<Json[]>('/v3/users/cardio-load', bearer(token)).then((r) => r ?? [])
+export const listActivities = (token: string, from: string, to: string) =>
+  getJson<Json[]>(`/v3/users/activities?from=${from}&to=${to}`, bearer(token)).then((r) => r ?? [])
+/** Elixir skin temperature (not every watch supports it); errors mean "not available". */
+export const listSkinTemperature = (token: string, from: string, to: string) =>
+  getJson<Json>(`/v3/users/biosensing/skintemperature?from=${from}&to=${to}`, bearer(token)).catch(() => null)
+
 // Webhooks (client credentials) ---------------------------------------------------
 export const WEBHOOK_EVENTS = ['EXERCISE', 'SLEEP', 'NIGHTLY_RECHARGE']
 

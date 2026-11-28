@@ -15,7 +15,7 @@ export function CoachProfile() {
   const dirty = text != null && text !== orig
   return (
     <section>
-      <Link className="back" to="/instellingen">‹ Instellingen</Link>
+      <Link className="back" to="/ik">‹ Ik</Link>
       <h1>Coachprofiel</h1>
       <BottomLine tone={line?.[0] ?? (text ? 'ok' : 'info')}>
         {line?.[1] ?? (text ? `Versie ${meta.version}, laatst gewijzigd ${meta.updated_at ? new Date(meta.updated_at).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' }) : '–'}.`

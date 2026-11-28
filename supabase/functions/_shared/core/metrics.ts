@@ -48,6 +48,12 @@ export interface SessionAnalysis {
 
 const HARD: IntensityClass[] = ['interval', 'tempo', 'race']
 
+/** 3.4 → "+3 %", -0.3 → "0 %", -2.6 → "-3 %" */
+export function signedPct(v: number): string {
+  const r = Math.round(v) || 0
+  return `${r > 0 ? '+' : ''}${r} %`
+}
+
 export function addDays(date: string, n: number): string {
   const d = new Date(`${date}T12:00:00Z`)
   d.setUTCDate(d.getUTCDate() + n)
@@ -135,8 +141,8 @@ export function analyzeSession(input: AnalysisInput): SessionAnalysis {
       if (avgTooHigh) parts.push(`gem. ${session.hrAvg} bpm (grens ${r.easyAvgHrMaxR})`)
       if (ceilingTooOften) parts.push(`${fmtPct(above)} van de tijd boven ${r.easyCeilingHrR} bpm (max ${fmtPct(r.easyCeilingMaxShare)})`)
       warnings.push({
-        code: 'easy_too_hard', level: 'warn', short: 'te hard voor een easy run',
-        message: `Easy run te hard: ${parts.join(' en ')}.${heatFlag ? ` Het was warm (${fmtNum(temp!, 0)} °C), dat verklaart een deel.` : ''}`,
+        code: 'easy_too_hard', level: 'warn', short: 'te hard voor rustig',
+        message: `Te hard voor een rustige run: ${parts.join(' en ')}.${heatFlag ? ` Het was warm (${fmtNum(temp!, 0)} °C), dat verklaart een deel.` : ''}`,
         data: { hrAvg: session.hrAvg, limitAvg: r.easyAvgHrMaxR, shareAbove: above, ceiling: r.easyCeilingHrR, tempC: temp },
       })
     }
@@ -196,8 +202,8 @@ export function analyzeSession(input: AnalysisInput): SessionAnalysis {
   // Drift on easy runs
   if (isEasy && dec != null && dec > r.decouplingMaxPct) {
     warnings.push({
-      code: 'drift', level: 'info', short: `drift ${fmtNum(dec, 0)} %`,
-      message: `Drift van ${fmtNum(dec, 1)} % bij een easy run (grens ${r.decouplingMaxPct} %).${heatFlag ? ` Warm weer (${fmtNum(temp!, 0)} °C) kan meespelen.` : ''}`,
+      code: 'drift', level: 'info', short: `hartslag ${signedPct(dec)}`,
+      message: `Je hartslag liep ${fmtNum(dec, 1)} % op bij gelijk tempo (hartslagstijging, grens ${r.decouplingMaxPct} %).${heatFlag ? ` Warm weer (${fmtNum(temp!, 0)} °C) kan meespelen.` : ''}`,
       data: { decouplingPct: dec, limitPct: r.decouplingMaxPct, tempC: temp },
     })
   }
@@ -250,7 +256,7 @@ export function sessionBottomLine(
   if (session.sport === 'running' && session.distanceM) parts.push(`${label} ${fmtKm(session.distanceM)} km`)
   else parts.push(`${label} ${Math.round(session.durationS / 60)} min`)
   if (session.hrAvg) parts.push(`gem. ${session.hrAvg} bpm`)
-  if (isEasy && dec != null) parts.push(`drift ${fmtNum(dec, 0)} %`)
+  if (isEasy && dec != null) parts.push(`hartslag ${signedPct(dec)}`)
   const serious = warnings.filter((w) => w.level !== 'info' || w.code === 'drift')
   const verdict = serious.length
     ? serious.slice(0, 2).map((w) => w.short).join(', ')

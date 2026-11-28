@@ -30,7 +30,7 @@ export function fmtPct(fraction: number | null | undefined, decimals = 0): strin
 }
 
 export const INTENSITY_LABEL: Record<string, string> = {
-  easy: 'Easy run',
+  easy: 'Rustige run',
   long: 'Lange duurloop',
   interval: 'Intervaltraining',
   tempo: 'Tempoloop',

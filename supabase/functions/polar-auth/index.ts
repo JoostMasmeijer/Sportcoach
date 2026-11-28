@@ -8,7 +8,7 @@ import * as polar from '../_shared/polar.ts'
 import { ensureWebhook, syncUser } from '../_shared/ingest.ts'
 
 const REDIRECT_URI = `${SUPABASE_URL}/functions/v1/polar-auth/callback`
-const back = (status: string) => Response.redirect(`${APP_URL}/instellingen?polar=${encodeURIComponent(status)}`, 302)
+const back = (status: string) => Response.redirect(`${APP_URL}/ik?polar=${encodeURIComponent(status)}`, 302)
 
 async function token(userId: string) {
   const { data, error } = await admin.rpc('srv_get_polar_token', { p_user: userId })

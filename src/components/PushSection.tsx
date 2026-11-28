@@ -40,7 +40,7 @@ export function PushSection({ s, set, onMessage }: {
           <select value={s.inhaler_reminder_minutes} onChange={(e) => set({ inhaler_reminder_minutes: Number(e.target.value) })}>
             {[10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} minuten</option>)}
           </select>
-          <span className="muted small">Werkt voor trainingen met een tijd in je weekplan. Vergeet niet op Instellingen opslaan te tikken.</span>
+          <span className="muted small">Werkt voor trainingen met een tijd in je weekplan. Tik daarna op Opslaan.</span>
         </label>
       )}
     </div>

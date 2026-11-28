@@ -147,7 +147,7 @@ export function Import() {
           <progress max={progress.total} value={progress.done} />
           <p className="muted">{progress.done} van {progress.total}{busy ? ' – laat dit venster open' : ''}</p>
           <p className="small">{Object.entries(progress.counts).map(([k, v]) => `${v} ${k}`).join(' · ')}</p>
-          {!busy && <Link className="btn" to="/sessies">Naar je sessies</Link>}
+          {!busy && <Link className="btn" to="/training?tab=sessies">Naar je trainingen</Link>}
         </div>
       )}
     </section>

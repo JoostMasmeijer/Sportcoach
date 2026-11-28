@@ -29,3 +29,6 @@ verify_jwt = false
 
 [functions.mcp]
 verify_jwt = false
+
+[functions.today]
+verify_jwt = false

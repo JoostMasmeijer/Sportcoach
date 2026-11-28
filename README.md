@@ -153,7 +153,7 @@ en voeg toe (*Add new secret*):
 
 **C. Koppelen**
 
-1. Open de app → **Instellingen → Koppel Polar**. Je gaat naar Polar Flow, logt in
+1. Open de app → **Ik → Koppel Polar**. Je gaat naar Polar Flow, logt in
    en klikt op toestaan. Je komt vanzelf terug in de app met de melding
    *Polar is gekoppeld*.
 3. Vul in dezelfde pagina je HRmax, zones, easy-hartslag, voetbaldagen en
@@ -168,7 +168,7 @@ Goed om te weten:
 
 ## Polar-koppeling vernieuwen
 
-Een koppeling is ongeveer een jaar geldig. In **Instellingen → Polar-koppeling**
+Een koppeling is ongeveer een jaar geldig. In **Ik → Polar-koppeling**
 zie je tot wanneer, en ruim van tevoren verschijnt een waarschuwing. Vernieuwen:
 klik **Ontkoppelen** en daarna **Koppel Polar**. Je opgeslagen trainingen blijven
 gewoon bewaard. Wil je de koppeling helemaal intrekken, dan kan dat ook in Polar
@@ -191,7 +191,7 @@ eigen gegevens: de database controleert dat bij elke vraag.
 3. Klik **Add** en daarna **Connect**. Je komt op het inlogscherm van Coach:
    log in en tik op **Toestaan**. Je komt vanzelf terug in Claude.
 
-Toegang intrekken kan altijd via **Coach → Instellingen → Gekoppelde apps**.
+Toegang intrekken kan altijd via **Coach → Ik → Claude (AI-coach)**.
 
 **Project "Coach" in Claude**
 
@@ -218,7 +218,7 @@ Maak een terugkerende training daarom één keer zelf aan in Polar Flow
 
 ## Meldingen
 
-In **Instellingen → Meldingen** zet je pushmeldingen aan. Op de iPhone werkt
+In **Ik → Meldingen** zet je pushmeldingen aan. Op de iPhone werkt
 dat alleen als je Coach vanaf je beginscherm opent. Je krijgt:
 - na elke nieuwe training een melding met de bottom line;
 - als je dat aanzet: een herinnering voor je pufje, een instelbaar aantal
@@ -226,7 +226,7 @@ dat alleen als je Coach vanaf je beginscherm opent. Je krijgt:
 
 ## Alles exporteren
 
-**Instellingen → Alles exporteren** downloadt één zip-bestand met:
+**Ik → Alles exporteren** downloadt één zip-bestand met:
 - `coach-export.json`: al je gegevens in één bestand (om naar een andere host te verhuizen);
 - `csv/`: per tabel een CSV-bestand (te openen in Excel of Numbers).
 
