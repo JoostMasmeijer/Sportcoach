@@ -5,6 +5,7 @@
 import { handle, HttpError, json, requireUser } from '../_shared/server.ts'
 import { storeExercise } from '../_shared/ingest.ts'
 import type { MappedExercise } from '../_shared/core/polar.ts'
+import '../_shared/hooks.ts'
 
 const MAX_BATCH = 10
 const MAX_POINTS = 20_000

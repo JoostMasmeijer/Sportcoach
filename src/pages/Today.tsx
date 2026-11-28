@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BottomLine, type Tone } from '../components/BottomLine'
 import { RecoveryCard } from '../components/RecoveryCard'
-import { getWeekPlans, listRecovery, listSessions, type PlannedRow, type RecoveryRow, type SessionRow } from '../lib/queries'
+import { getForecast, getWeekPlans, listRecovery, listSessions, type Forecast, type PlannedRow, type RecoveryRow, type SessionRow } from '../lib/queries'
 import { discussWithCoach, fmtDay, sessionTone, SPORT_LABEL, todayLocal, TYPE_LABEL } from '../lib/ui'
 import { recoveryAdvice } from '../../supabase/functions/_shared/core/recovery'
 import { addDays } from '../../supabase/functions/_shared/core/metrics'
@@ -18,6 +18,7 @@ export function Today() {
   const [planned, setPlanned] = useState<PlannedRow[]>([])
   const [last, setLast] = useState<SessionRow | null>(null)
   const [err, setErr] = useState(false)
+  const [wx, setWx] = useState<Forecast | null>(null)
   const today = todayLocal()
 
   useEffect(() => {
@@ -25,7 +26,11 @@ export function Today() {
       .then(([r, w, s]) => {
         setRec(r.find((x) => x.date === today) ?? null)
         setRecRows(r)
-        setPlanned(w.planned.filter((p) => p.date === today))
+        const todays = w.planned.filter((p) => p.date === today)
+        setPlanned(todays)
+        const t = todays.find((p) => p.planned_time)?.planned_time?.slice(0, 5)
+          ?? `${String(Math.min(23, new Date().getHours() + 1)).padStart(2, '0')}:00`
+        getForecast(today, t).then(setWx).catch(() => setWx(null))
         setLast(s[0] ?? null)
       })
       .catch(() => setErr(true))
@@ -62,6 +67,18 @@ export function Today() {
           </div>
         )) : <p className="muted">Niets gepland. <Link to="/week">Plan je week</Link>.</p>}
       </div>
+
+      {wx?.available && wx.at && (
+        <div className="card">
+          <h2>Weer om {wx.at.hour.slice(11, 16)}{main?.planned_time ? ' (je training)' : ''}</h2>
+          <div className="weather-row">
+            <span><b>{Math.round(wx.at.temp_c ?? 0)} °C</b> <span className="muted small">voelt als {Math.round(wx.at.feels_like_c ?? 0)}</span></span>
+            <span className="muted small">{Math.round(wx.at.humidity_pct ?? 0)} % vocht · wind {Math.round(wx.at.wind_kmh ?? 0)} km/u{wx.at.precip_mm ? ` · ${String(wx.at.precip_mm).replace('.', ',')} mm regen` : ''}</span>
+          </div>
+          {wx.advice && <p className="warning" style={{ marginTop: 8, marginBottom: 0 }}>{wx.advice}</p>}
+          <p className="muted small" style={{ marginBottom: 0 }}>Bron: Open-Meteo</p>
+        </div>
+      )}
 
       {last && (
         <div className="card">

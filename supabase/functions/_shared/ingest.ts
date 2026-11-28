@@ -74,7 +74,7 @@ export async function recomputeMetrics(userId: string, sessionId: string): Promi
   const settings = await loadSettings(userId)
   const rules = await loadRules(userId)
   const planned = await plannedFor(userId, s.local_date, s.sport)
-  const weather: Weather | null = s.weather
+  const weather: Weather | null = s.weather && !s.weather.unavailable
     ? { tempC: s.weather.temp_c ?? null, feelsLikeC: s.weather.feels_like_c ?? null, humidityPct: s.weather.humidity_pct ?? null, windKmh: s.weather.wind_kmh ?? null }
     : null
   const logEntry: SessionLogEntry | null = log ? {
@@ -248,4 +248,20 @@ export async function syncUser(userId: string, token: string) {
     await storeRecovery(userId, d, nrs.find((n: Json) => n.date === d) ?? null, nights.find((n: Json) => n.date === d) ?? null)
   }
   return { exercisesSeen: ids.length, added, recoveryDays: dates.size }
+}
+
+/** Fill in weather for sessions that have none yet (oldest first), then recompute their metrics. */
+export async function backfillWeather(userId: string, limit = 20): Promise<{ filled: number; remaining: number }> {
+  if (!hooks.weatherFor) return { filled: 0, remaining: 0 }
+  const { data, error, count } = await admin.from('sessions').select('id, start_time, duration_s', { count: 'exact' })
+    .eq('user_id', userId).is('weather', null).order('start_time', { ascending: false }).limit(limit)
+  if (error) throw error
+  let filled = 0
+  for (const s of data ?? []) {
+    const w = await hooks.weatherFor(userId, s.start_time, s.duration_s).catch(() => null)
+    // store an explicit "unavailable" marker so we do not retry forever
+    await admin.from('sessions').update({ weather: w ?? { unavailable: true } }).eq('id', s.id)
+    if (w) { filled++; await recomputeMetrics(userId, s.id) }
+  }
+  return { filled, remaining: Math.max(0, (count ?? 0) - (data?.length ?? 0)) }
 }

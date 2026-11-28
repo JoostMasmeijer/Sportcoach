@@ -31,8 +31,10 @@ beforeAll(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
   await db.exec(SUPABASE_STUB)
   const dir = 'supabase/migrations'
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql') && !f.includes('_cron')).sort()) {
-    await db.exec(readFileSync(`${dir}/${f}`, 'utf8'))
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+    const sql = readFileSync(`${dir}/${f}`, 'utf8')
+    if (/cron\.schedule|pg_net|vault\./.test(sql)) continue // needs pg_cron/pg_net/Vault (hosted Supabase only)
+    await db.exec(sql)
   }
 })
 

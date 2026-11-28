@@ -2,6 +2,7 @@
 //   POST { action: "recompute", ids: string[] }  (≤ 25) → recompute metrics after a log/plan/settings change
 import { admin, handle, HttpError, json, requireUser } from '../_shared/server.ts'
 import { recomputeMetrics } from '../_shared/ingest.ts'
+import '../_shared/hooks.ts'
 
 Deno.serve(handle(async (req) => {
   if (req.method !== 'POST') throw new HttpError(405, 'method not allowed')

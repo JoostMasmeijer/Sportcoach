@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BottomLine, type Tone } from '../components/BottomLine'
 import { BarChart, LineChart, ShareBars } from '../components/Charts'
+import { Goals } from '../components/Goals'
 import { listSessions, type SessionRow } from '../lib/queries'
 import { getRules, getSettings } from '../lib/data'
 import { fmtDay, todayLocal } from '../lib/ui'
@@ -74,6 +75,8 @@ export function Trends() {
       <div className="seg" role="group" aria-label="Periode" style={{ marginBottom: 12 }}>
         {PERIODS.map(([w, l]) => <button key={w} className={weeks === w ? 'on' : ''} onClick={() => setWeeks(w)}>{l}</button>)}
       </div>
+
+      <Goals recent={(rows ?? []).filter((r) => r.local_date >= addDays(today, -56))} />
 
       <div className="card stack">
         <h2>Aerobe efficiëntie</h2>

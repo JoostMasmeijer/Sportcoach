@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { BottomLine } from '../components/BottomLine'
 import { SessionSeries, ZoneBar } from '../components/Charts'
-import { getSessionDetail, saveLog, type LapRow, type LogRow, type SamplesRow, type SessionRow } from '../lib/queries'
+import { getSessionDetail, getShoes, saveLog, setSessionShoe, type ShoeRow, type LapRow, type LogRow, type SamplesRow, type SessionRow } from '../lib/queries'
 import { getSettings } from '../lib/data'
 import { discussWithCoach, fmtDay, fmtTime, sessionTone, SPORT_LABEL, TYPE_LABEL } from '../lib/ui'
 import { fmtDuration, fmtKm, fmtNum, fmtPace } from '../../supabase/functions/_shared/core/format'
@@ -69,9 +69,10 @@ export function SessionDetail() {
   const { id } = useParams()
   const [data, setData] = useState<{ session: SessionRow; laps: LapRow[]; samples: SamplesRow | null } | null>(null)
   const [ceiling, setCeiling] = useState<number | null>(null)
+  const [shoes, setShoes] = useState<ShoeRow[]>([])
   const [err, setErr] = useState(false)
   const load = () => getSessionDetail(id!).then(setData).catch(() => setErr(true))
-  useEffect(() => { load(); getSettings().then((s) => setCeiling(s.zones?.[1]?.max ?? null)).catch(() => {}) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); getShoes().then(setShoes).catch(() => {}); getSettings().then((s) => setCeiling(s.zones?.[1]?.max ?? null)).catch(() => {}) }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (err) return <section><Link className="back" to="/sessies">‹ Sessies</Link><BottomLine tone="alert">Deze training kon niet geladen worden.</BottomLine></section>
   if (!data) return <section><Link className="back" to="/sessies">‹ Sessies</Link><p className="muted">Laden…</p></section>
@@ -102,6 +103,17 @@ export function SessionDetail() {
         </div>
         <p className="muted small" style={{ marginBottom: 0 }}>Hartslag via {s.hr_source === 'chest' ? 'borstband' : s.hr_source === 'wrist' ? 'pols' : 'onbekend'}{s.device ? ` · ${s.device}` : ''}{s.source === 'polar_import' ? ' · uit import' : ''}</p>
       </div>
+
+      {isRun && shoes.length > 0 && (
+        <div className="card">
+          <label className="field"><span>Schoen</span>
+            <select value={s.shoe_id ?? ''} onChange={async (e) => { await setSessionShoe(s.id, e.target.value || null); load() }}>
+              <option value="">— geen —</option>
+              {shoes.filter((x) => x.active || x.id === s.shoe_id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
 
       {m?.warnings?.length ? (
         <div className="card">

@@ -186,3 +186,82 @@ export async function saveCoachProfile(markdown: string): Promise<void> {
   const { error } = await supabase.from('coach_profile').upsert({ user_id: u.session!.user.id, markdown })
   if (error) throw error
 }
+
+// Shoes ----------------------------------------------------------------------------
+export interface ShoeRow { id: string; name: string; started_on: string | null; start_km: number; max_km: number; active: boolean; is_default: boolean; logged_km: number }
+
+export async function getShoes(): Promise<ShoeRow[]> {
+  const [shoes, runs] = await Promise.all([
+    supabase.from('shoes').select('id, name, started_on, start_km, max_km, active, is_default').order('active', { ascending: false }).order('created_at'),
+    supabase.from('sessions').select('shoe_id, distance_m').not('shoe_id', 'is', null),
+  ])
+  if (shoes.error) throw shoes.error
+  const km = new Map<string, number>()
+  for (const r of runs.data ?? []) km.set(r.shoe_id, (km.get(r.shoe_id) ?? 0) + Number(r.distance_m ?? 0) / 1000)
+  return (shoes.data ?? []).map((s) => ({ ...s, start_km: Number(s.start_km), max_km: Number(s.max_km), logged_km: km.get(s.id) ?? 0 }))
+}
+
+export async function saveShoe(shoe: { id?: string; name: string; started_on: string | null; start_km: number; max_km: number; active: boolean; is_default: boolean }, assignFrom?: string | null): Promise<void> {
+  const { data: u } = await supabase.auth.getSession()
+  const uid = u.session!.user.id
+  if (shoe.is_default) {
+    const q = supabase.from('shoes').update({ is_default: false }).eq('is_default', true)
+    const { error } = shoe.id ? await q.neq('id', shoe.id) : await q
+    if (error) throw error
+  }
+  const res = shoe.id
+    ? await supabase.from('shoes').update(shoe).eq('id', shoe.id).select('id').single()
+    : await supabase.from('shoes').insert({ ...shoe, user_id: uid }).select('id').single()
+  if (res.error) throw res.error
+  if (assignFrom !== undefined) {
+    let q = supabase.from('sessions').update({ shoe_id: res.data.id }).eq('sport', 'running').is('shoe_id', null)
+    if (assignFrom) q = q.gte('local_date', assignFrom)
+    const { error } = await q
+    if (error) throw error
+  }
+}
+
+export async function deleteShoe(id: string): Promise<void> {
+  const { error } = await supabase.from('shoes').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function setSessionShoe(sessionId: string, shoeId: string | null): Promise<void> {
+  const { error } = await supabase.from('sessions').update({ shoe_id: shoeId }).eq('id', sessionId)
+  if (error) throw error
+}
+
+// Goals ----------------------------------------------------------------------------
+export interface GoalRow { id: string; distance_m: number; target_time_s: number | null; event_name: string | null; event_date: string | null; status: string; notes: string | null }
+
+export async function getGoals(): Promise<GoalRow[]> {
+  const { data, error } = await supabase.from('goals').select('*').order('status').order('event_date', { nullsFirst: false })
+  if (error) throw error
+  return (data ?? []).map((g) => ({ ...g, distance_m: Number(g.distance_m) }))
+}
+
+export async function saveGoal(g: Omit<GoalRow, 'id'> & { id?: string }): Promise<void> {
+  const { data: u } = await supabase.auth.getSession()
+  const { error } = g.id
+    ? await supabase.from('goals').update(g).eq('id', g.id)
+    : await supabase.from('goals').insert({ ...g, user_id: u.session!.user.id })
+  if (error) throw error
+}
+
+// Weather --------------------------------------------------------------------------
+export interface Forecast {
+  available: boolean; reason?: string
+  hourly?: { time: string[]; temperature_2m: number[]; apparent_temperature: number[]; relative_humidity_2m: number[]; wind_speed_10m: number[]; precipitation?: number[] }
+  at?: { temp_c: number | null; feels_like_c: number | null; humidity_pct: number | null; wind_kmh: number | null; precip_mm: number | null; hour: string } | null
+  advice?: string | null
+}
+export async function getForecast(date: string, time: string | null): Promise<Forecast> {
+  const { data, error } = await supabase.functions.invoke('weather', { body: { action: 'forecast', date, time } })
+  if (error) throw error
+  return data as Forecast
+}
+export async function backfillWeather(): Promise<{ filled: number; remaining: number }> {
+  const { data, error } = await supabase.functions.invoke('weather', { body: { action: 'backfill' } })
+  if (error) throw new Error('Weer ophalen lukte niet.')
+  return data
+}

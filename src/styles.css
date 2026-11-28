@@ -242,3 +242,11 @@ textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo
 .strip-dot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; color: #fff; background: var(--border); }
 .strip-dot.green { background: var(--ok-bar); } .strip-dot.orange { background: var(--warn-bar); } .strip-dot.red { background: var(--alert-bar); }
 .strip-label { font-size: 0.72rem; color: var(--muted); }
+
+.shoe { padding: 8px 0; border-top: 1px solid var(--border); }
+.shoe:first-child { border-top: 0; }
+.meter { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 6px; }
+.meter span { display: block; height: 100%; background: var(--ok-bar); border-radius: 4px; }
+.meter span.warn { background: var(--warn-bar); } .meter span.alert { background: var(--alert-bar); }
+.weather-row { display: flex; gap: 12px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.weather-row b { font-size: 1.3rem; }

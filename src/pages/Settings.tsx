@@ -8,6 +8,9 @@ import {
   type PolarLink, type SettingsRow,
 } from '../lib/data'
 import { allSessionIds, recompute } from '../lib/queries'
+import { PushSection } from '../components/PushSection'
+import { ShoesSection } from '../components/ShoesSection'
+import { backfillWeather } from '../lib/queries'
 import { zonesFromHrMax } from '../../supabase/functions/_shared/core/zones'
 import { DEFAULT_RULES, type RulesConfig } from '../../supabase/functions/_shared/core/rules'
 import type { Zone } from '../../supabase/functions/_shared/core/types'
@@ -211,6 +214,8 @@ export function Settings() {
         <p className="muted small">Alleen deze coördinaten gaan naar Open-Meteo, verder niets.</p>
       </Section>
 
+      <PushSection s={s} set={set} onMessage={(ok, text) => { const m: [Tone, string] = [ok ? 'ok' : 'alert', text]; setMsg(m); setToast(m) }} />
+
       <button className="btn primary wide" disabled={!!busy} onClick={() => run('save', async () => {
         const problem = validateSettings(s)
         if (problem) throw new Error(problem)
@@ -237,6 +242,15 @@ export function Settings() {
         <button className="btn primary" disabled={!!busy} onClick={() => run('rules', async () => {
           try { await saveRules(rules) } catch { throw new Error('Regels opslaan lukte niet. Probeer het opnieuw.') }
         }, 'Regels opgeslagen.')}>Regels opslaan</button>
+      </Section>
+
+      <ShoesSection warnPct={rules.shoeWarnPct} onMessage={(ok, text) => { const m: [Tone, string] = [ok ? 'ok' : 'alert', text]; setMsg(m); setToast(m) }} />
+
+      <Section title="Weer bij oude trainingen">
+        <p className="muted small">Haal het weer op (Open-Meteo, alleen coördinaten) voor trainingen die nog geen weer hebben. Warme dagen worden daarna gemarkeerd in je trends.</p>
+        <button className="btn" disabled={!!busy || s.latitude == null} onClick={() => run('weather', async () => {
+          for (let i = 0; i < 15; i++) { const r = await backfillWeather(); if (!r.remaining) break }
+        }, 'Weer is opgehaald voor je trainingen.')}>{busy === 'weather' ? 'Bezig… (kan een minuut duren)' : 'Weer ophalen'}</button>
       </Section>
 
       <Section title="Coachprofiel">
