@@ -7,6 +7,7 @@ import {
   getPolarLink, getRules, getSettings, polarAction, saveRules, saveSettings,
   type PolarLink, type SettingsRow,
 } from '../lib/data'
+import { allSessionIds, recompute } from '../lib/queries'
 import { zonesFromHrMax } from '../../supabase/functions/_shared/core/zones'
 import { DEFAULT_RULES, type RulesConfig } from '../../supabase/functions/_shared/core/rules'
 import type { Zone } from '../../supabase/functions/_shared/core/types'
@@ -236,6 +237,19 @@ export function Settings() {
         <button className="btn primary" disabled={!!busy} onClick={() => run('rules', async () => {
           try { await saveRules(rules) } catch { throw new Error('Regels opslaan lukte niet. Probeer het opnieuw.') }
         }, 'Regels opgeslagen.')}>Regels opslaan</button>
+      </Section>
+
+      <Section title="Coachprofiel">
+        <p className="muted small">Je profiel voor de AI-coach (markdown). Alleen in je eigen database.</p>
+        <Link className="btn" to="/instellingen/coachprofiel">Coachprofiel bewerken</Link>
+      </Section>
+
+      <Section title="Analyses opnieuw berekenen">
+        <p className="muted small">Na het wijzigen van zones of regels: reken alle trainingen opnieuw door.</p>
+        <button className="btn" disabled={!!busy} onClick={() => run('recalc', async () => {
+          const ids = await allSessionIds()
+          await recompute(ids)
+        }, 'Alle trainingen zijn opnieuw berekend.')}>{busy === 'recalc' ? 'Bezig… (kan een minuut duren)' : 'Alles opnieuw berekenen'}</button>
       </Section>
 
       <Section title="Historische import">

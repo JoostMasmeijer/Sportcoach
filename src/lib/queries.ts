@@ -1,0 +1,188 @@
+// Read/write helpers for the screens. Everything goes through RLS as the signed-in user.
+import { supabase } from './supabase'
+import type { Warning } from '../../supabase/functions/_shared/core/types'
+
+export interface MetricsRow {
+  zone_seconds: number[]
+  low_share: number | null
+  aerobic_efficiency: number | null
+  pace_at_easy_hr: number | null
+  decoupling_pct: number | null
+  intensity_class: string | null
+  heat_flag: boolean
+  plan_match: {
+    plannedType: string; plannedDistanceM: number | null; plannedDurationS: number | null
+    distanceDiffPct: number | null; durationDiffPct: number | null; verdict: string
+  } | null
+  warnings: Warning[]
+  bottom_line: string | null
+}
+
+export interface SessionRow {
+  id: string
+  sport: 'running' | 'football' | 'cycling' | 'walking' | 'other'
+  source: string
+  start_time: string
+  local_date: string
+  duration_s: number
+  distance_m: number | null
+  hr_avg: number | null
+  hr_max: number | null
+  pace_s_per_km: number | null
+  ascent_m: number | null
+  cardio_load: number | null
+  hr_source: string
+  device: string | null
+  shoe_id: string | null
+  weather: Record<string, number | string | null> | null
+  session_metrics: MetricsRow | null
+  session_log: LogRow | null
+}
+
+export interface LogRow {
+  feeling: number | null
+  breathing: number | null
+  inhaler_before: boolean | null
+  complaint: string | null
+  complaint_location: string | null
+  note: string | null
+}
+
+export interface LapRow { lap_index: number; duration_s: number; distance_m: number | null; hr_avg: number | null; hr_max: number | null; pace_s_per_km: number | null }
+export interface SamplesRow { interval_s: number; t_s: number[]; hr: (number | null)[] | null; speed_kmh: (number | null)[] | null; distance_m: (number | null)[] | null }
+
+const SESSION_COLS = 'id, sport, source, start_time, local_date, duration_s, distance_m, hr_avg, hr_max, pace_s_per_km, ascent_m, cardio_load, hr_source, device, shoe_id, weather, session_metrics(*), session_log(*)'
+
+const n = (v: unknown) => (v == null ? null : Number(v))
+function normalize(r: Record<string, unknown>): SessionRow {
+  const one = <T,>(v: unknown): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null)) as T | null
+  return {
+    ...(r as unknown as SessionRow),
+    distance_m: n(r.distance_m), pace_s_per_km: n(r.pace_s_per_km), ascent_m: n(r.ascent_m), cardio_load: n(r.cardio_load),
+    session_metrics: one<MetricsRow>(r.session_metrics),
+    session_log: one<LogRow>(r.session_log),
+  }
+}
+
+export async function listSessions(opts: { from?: string; to?: string; limit?: number } = {}): Promise<SessionRow[]> {
+  let q = supabase.from('sessions').select(SESSION_COLS).order('start_time', { ascending: false })
+  if (opts.from) q = q.gte('local_date', opts.from)
+  if (opts.to) q = q.lte('local_date', opts.to)
+  if (opts.limit) q = q.limit(opts.limit)
+  const { data, error } = await q
+  if (error) throw error
+  return (data ?? []).map((r) => normalize(r as Record<string, unknown>))
+}
+
+export async function getSessionDetail(id: string) {
+  const [s, laps, samples] = await Promise.all([
+    supabase.from('sessions').select(SESSION_COLS).eq('id', id).single(),
+    supabase.from('session_laps').select('lap_index, duration_s, distance_m, hr_avg, hr_max, pace_s_per_km').eq('session_id', id).order('lap_index'),
+    supabase.from('session_samples').select('interval_s, t_s, hr, speed_kmh, distance_m').eq('session_id', id).maybeSingle(),
+  ])
+  if (s.error) throw s.error
+  return {
+    session: normalize(s.data as Record<string, unknown>),
+    laps: (laps.data ?? []).map((l) => ({ ...l, distance_m: n(l.distance_m), pace_s_per_km: n(l.pace_s_per_km) })) as LapRow[],
+    samples: (samples.data ?? null) as SamplesRow | null,
+  }
+}
+
+export async function saveLog(sessionId: string, log: LogRow): Promise<void> {
+  const { data: u } = await supabase.auth.getSession()
+  const { error } = await supabase.from('session_log').upsert({ session_id: sessionId, user_id: u.session!.user.id, ...log })
+  if (error) throw error
+  await recompute([sessionId])
+}
+
+export async function recompute(ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += 25) {
+    const { error } = await supabase.functions.invoke('app-actions', { body: { action: 'recompute', ids: ids.slice(i, i + 25) } })
+    if (error) throw new Error('Herberekenen lukte niet.')
+  }
+}
+
+export async function allSessionIds(): Promise<string[]> {
+  const { data, error } = await supabase.from('sessions').select('id').order('start_time', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((r) => r.id)
+}
+
+// Recovery ---------------------------------------------------------------------
+export interface RecoveryRow {
+  date: string; status: 'green' | 'orange' | 'red' | null; status_reason: string | null
+  nightly_recharge_status: number | null; ans_charge: number | null; hrv_avg_ms: number | null
+  resting_hr: number | null; sleep_duration_s: number | null; sleep_score: number | null
+}
+export async function listRecovery(fromDate: string): Promise<RecoveryRow[]> {
+  const { data, error } = await supabase.from('recovery_daily')
+    .select('date, status, status_reason, nightly_recharge_status, ans_charge, hrv_avg_ms, resting_hr, sleep_duration_s, sleep_score')
+    .gte('date', fromDate).order('date', { ascending: false })
+  if (error) throw error
+  return (data ?? []).map((r) => ({ ...r, ans_charge: n(r.ans_charge), hrv_avg_ms: n(r.hrv_avg_ms) })) as RecoveryRow[]
+}
+
+// Planning -----------------------------------------------------------------------
+export interface PlannedRow {
+  id: string; week_plan_id: string; date: string; planned_time: string | null; type: string
+  distance_m: number | null; duration_s: number | null; target_hr_min: number | null; target_hr_max: number | null
+  notes: string | null; session_id: string | null
+}
+export interface WeekPlanRow { id: string; week_start: string; week_change: string | null; week_change_kind: string | null; notes: string | null; created_by: string }
+
+export async function getWeekPlans(starts: string[]): Promise<{ plans: WeekPlanRow[]; planned: PlannedRow[] }> {
+  const { data: plans, error } = await supabase.from('week_plans').select('*').in('week_start', starts)
+  if (error) throw error
+  const ids = (plans ?? []).map((p) => p.id)
+  const { data: planned, error: e2 } = ids.length
+    ? await supabase.from('planned_sessions').select('*').in('week_plan_id', ids).order('date').order('planned_time')
+    : { data: [], error: null }
+  if (e2) throw e2
+  return {
+    plans: (plans ?? []) as WeekPlanRow[],
+    planned: (planned ?? []).map((p) => ({ ...p, distance_m: n(p.distance_m) })) as PlannedRow[],
+  }
+}
+
+export async function ensureWeekPlan(weekStart: string): Promise<string> {
+  const { data: u } = await supabase.auth.getSession()
+  const { data, error } = await supabase.from('week_plans')
+    .upsert({ user_id: u.session!.user.id, week_start: weekStart }, { onConflict: 'user_id,week_start', ignoreDuplicates: false })
+    .select('id').single()
+  if (error) throw error
+  return data.id
+}
+
+export async function saveWeekChange(weekStart: string, change: string | null, kind: string | null): Promise<void> {
+  const id = await ensureWeekPlan(weekStart)
+  const { error } = await supabase.from('week_plans').update({ week_change: change, week_change_kind: kind }).eq('id', id)
+  if (error) throw error
+}
+
+export async function savePlanned(weekStart: string, p: Omit<PlannedRow, 'id' | 'week_plan_id' | 'session_id'> & { id?: string }): Promise<void> {
+  const week_plan_id = await ensureWeekPlan(weekStart)
+  const { data: u } = await supabase.auth.getSession()
+  const row = { ...p, week_plan_id, user_id: u.session!.user.id }
+  const { error } = p.id
+    ? await supabase.from('planned_sessions').update(row).eq('id', p.id)
+    : await supabase.from('planned_sessions').insert(row)
+  if (error) throw error
+}
+
+export async function deletePlanned(id: string): Promise<void> {
+  const { error } = await supabase.from('planned_sessions').delete().eq('id', id)
+  if (error) throw error
+}
+
+// Coach profile ------------------------------------------------------------------
+export async function getCoachProfile(): Promise<{ markdown: string; version: number; updated_at: string | null }> {
+  const { data, error } = await supabase.from('coach_profile').select('markdown, version, updated_at').maybeSingle()
+  if (error) throw error
+  return data ?? { markdown: '', version: 0, updated_at: null }
+}
+
+export async function saveCoachProfile(markdown: string): Promise<void> {
+  const { data: u } = await supabase.auth.getSession()
+  const { error } = await supabase.from('coach_profile').upsert({ user_id: u.session!.user.id, markdown })
+  if (error) throw error
+}
