@@ -20,19 +20,37 @@ const POLAR_MSG: Record<string, [Tone, string]> = {
 const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo']
 
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' }) : '–')
-const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')))
+const num = (v: string): number | null => {
+  const t = v.trim().replace(',', '.')
+  if (t === '' || t === '-' || t === '.') return null
+  const n = Number(t.endsWith('.') ? t.slice(0, -1) : t)
+  return Number.isFinite(n) ? n : null
+}
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return <div className="card"><h2>{title}</h2><div className="stack">{children}</div></div>
 }
 
-function NumField({ label, value, onChange, step = 1, suffix, hint }: {
+const show = (v: number | null) => (v == null ? '' : String(v).replace('.', ','))
+
+/** Keeps the typed text (so "52," survives) and reports the parsed number. */
+function NumField({ label, value, onChange, suffix, hint }: {
   label: string; value: number | null; onChange: (v: number | null) => void; step?: number; suffix?: string; hint?: string
 }) {
+  const [text, setText] = useState(show(value))
+  useEffect(() => {
+    // follow outside changes (e.g. after loading), but not while the text already means this value
+    setText((t) => (num(t) === value ? t : show(value)))
+  }, [value])
   return (
     <label className="field">
       <span>{label}{suffix ? <span className="muted"> ({suffix})</span> : null}</span>
-      <input inputMode="decimal" value={value ?? ''} step={step} onChange={(e) => onChange(num(e.target.value))} />
+      <input inputMode="decimal" value={text} onChange={(e) => {
+        const t = e.target.value.replace(/[^0-9.,-]/g, '')
+        setText(t)
+        const n = num(t)
+        if (n === null || Number.isFinite(n)) onChange(n)
+      }} />
       {hint && <span className="muted small">{hint}</span>}
     </label>
   )
