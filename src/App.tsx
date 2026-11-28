@@ -8,6 +8,7 @@ import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
 import { Placeholder } from './pages/Placeholder'
 import { Settings } from './pages/Settings'
+import { Import } from './pages/Import'
 
 function Routed() {
   const { session, loading } = useAuth()
@@ -23,6 +24,7 @@ function Routed() {
         <Route path="trends" element={<Placeholder title="Trends" line="Trends verschijnen zodra er een paar easy runs binnen zijn." />} />
         <Route path="week" element={<Placeholder title="Week" line="Nog geen weekplan." />} />
         <Route path="instellingen" element={<Settings />} />
+        <Route path="import" element={<Import />} />
         <Route path="*" element={<Placeholder title="Niet gevonden" line="Deze pagina bestaat niet." />} />
       </Route>
     </Routes>

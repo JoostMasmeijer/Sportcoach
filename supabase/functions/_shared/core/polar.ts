@@ -1,5 +1,5 @@
 // Mapping of Polar AccessLink v3 exercise JSON to our model. Pure functions.
-import type { Series, Sport } from './types.ts'
+import type { Lap, Series, Sport } from './types.ts'
 
 // deno-lint-ignore no-explicit-any
 type Json = any
@@ -111,6 +111,8 @@ export interface MappedExercise {
   hrSource: 'chest' | 'wrist' | 'unknown'
   device: string | null
   series: Series | null
+  /** Laps recorded by the watch (export only); otherwise laps are computed from distance. */
+  laps?: Lap[]
   raw: Json
 }
 

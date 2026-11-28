@@ -128,3 +128,8 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 3px sol
 }
 .toast.tone-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bar); }
 .toast.tone-alert { background: var(--alert-bg); color: var(--alert-fg); border-color: var(--alert-bar); }
+
+.import-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.import-row select { width: auto; min-width: 130px; }
+progress { width: 100%; height: 12px; accent-color: var(--accent); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

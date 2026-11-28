@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { BottomLine, type Tone } from '../components/BottomLine'
@@ -236,6 +236,11 @@ export function Settings() {
         <button className="btn primary" disabled={!!busy} onClick={() => run('rules', async () => {
           try { await saveRules(rules) } catch { throw new Error('Regels opslaan lukte niet. Probeer het opnieuw.') }
         }, 'Regels opgeslagen.')}>Regels opslaan</button>
+      </Section>
+
+      <Section title="Historische import">
+        <p className="muted small">Haal je oudere trainingen binnen uit de account-export van Polar Flow (zip). Doe dit op je computer.</p>
+        <Link className="btn" to="/import">Naar de import</Link>
       </Section>
 
       <Section title="Account">

@@ -152,14 +152,17 @@ export async function storeExercise(userId: string, m: MappedExercise, source: '
       session_id: sessionId, user_id: userId, interval_s: stored.intervalS, t_s: stored.tS,
       hr: stored.hr, speed_kmh: stored.speedKmh, distance_m: stored.distanceM, altitude_m: stored.altitudeM,
     }))
-    if (m.sport === 'running') {
-      const laps = computeLaps(m.series, 500) // full 5 s resolution for accuracy
+  }
+  {
+    const laps = m.laps?.length ? m.laps : m.series && m.sport === 'running' ? computeLaps(m.series, 500) : []
+    const lapSource = m.laps?.length ? 'export' : 'computed'
+    if (laps.length || m.laps) {
       must(await admin.from('session_laps').delete().eq('session_id', sessionId))
       if (laps.length) {
         must(await admin.from('session_laps').insert(laps.map((l) => ({
           session_id: sessionId, user_id: userId, lap_index: l.lapIndex, start_offset_s: l.startOffsetS,
           duration_s: l.durationS, distance_m: l.distanceM, hr_avg: l.hrAvg, hr_max: l.hrMax,
-          pace_s_per_km: l.paceSPerKm, source: 'computed',
+          pace_s_per_km: l.paceSPerKm, source: lapSource,
         }))))
       }
     }

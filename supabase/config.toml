@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.polar-sync]
 verify_jwt = false
+
+[functions.polar-import]
+verify_jwt = false
