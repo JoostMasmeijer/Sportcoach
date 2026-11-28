@@ -118,3 +118,13 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 3px sol
 .check input { width: 22px; height: 22px; min-height: 0; flex: none; }
 .btn.wide { width: 100%; margin-bottom: 12px; }
 .card .btn + .btn { margin-left: 0; }
+
+.toast {
+  position: fixed; left: 16px; right: 16px; z-index: 10;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px);
+  max-width: 608px; margin: 0 auto; padding: 14px 16px; border-radius: var(--radius);
+  font-weight: 600; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  background: var(--info-bg); color: var(--info-fg); border-left: 5px solid var(--info-bar);
+}
+.toast.tone-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bar); }
+.toast.tone-alert { background: var(--alert-bg); color: var(--alert-fg); border-color: var(--alert-bar); }

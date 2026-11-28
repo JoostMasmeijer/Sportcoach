@@ -56,6 +56,23 @@ function NumField({ label, value, onChange, suffix, hint }: {
   )
 }
 
+/** Returns a Dutch explanation of the first problem, or null when OK. */
+export function validateSettings(s: SettingsRow): string | null {
+  if (s.hr_max != null && (s.hr_max < 120 || s.hr_max > 230)) return 'HRmax moet tussen 120 en 230 liggen.'
+  if (s.zones) {
+    for (let i = 0; i < s.zones.length; i++) {
+      const z = s.zones[i]
+      if (!z.max || z.max <= z.min) return `De bovengrens van zone ${z.zone} moet hoger zijn dan ${z.min}.`
+    }
+  }
+  if ((s.easy_hr_min == null) !== (s.easy_hr_max == null)) return 'Vul bij easy-hartslag zowel "van" als "tot" in.'
+  if (s.easy_hr_min != null && s.easy_hr_max != null && s.easy_hr_min >= s.easy_hr_max) return 'Bij easy-hartslag moet "van" lager zijn dan "tot".'
+  if (s.latitude != null && (s.latitude < -90 || s.latitude > 90)) return 'De breedtegraad moet tussen -90 en 90 liggen (voor Nederland rond 52).'
+  if (s.longitude != null && (s.longitude < -180 || s.longitude > 180)) return 'De lengtegraad moet tussen -180 en 180 liggen (voor Nederland rond 5).'
+  if ((s.latitude == null) !== (s.longitude == null)) return 'Vul zowel de breedte- als de lengtegraad in.'
+  return null
+}
+
 export function Settings() {
   const { session } = useAuth()
   const [params, setParams] = useSearchParams()
@@ -74,9 +91,23 @@ export function Settings() {
   const load = () => Promise.all([getSettings(), getRules(), getPolarLink()]).then(([a, b, c]) => { setS(a); setRules(b); setLink(c) })
   useEffect(() => { load().catch(() => setMsg(['alert', 'Instellingen laden lukte niet.'])) }, [])
 
+  const [toast, setToast] = useState<[Tone, string] | null>(null)
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), toast[0] === 'ok' ? 3500 : 8000)
+    return () => clearTimeout(t)
+  }, [toast])
+
   async function run(name: string, fn: () => Promise<unknown>, ok?: string) {
     setBusy(name); setMsg(null)
-    try { await fn(); if (ok) setMsg(['ok', ok]); await load() } catch (e) { setMsg(['alert', e instanceof Error ? e.message : 'Er ging iets mis.']) }
+    try {
+      await fn()
+      if (ok) { setMsg(['ok', ok]); setToast(['ok', ok]) }
+      await load()
+    } catch (e) {
+      const m: [Tone, string] = ['alert', e instanceof Error && e.message ? e.message : 'Er ging iets mis.']
+      setMsg(m); setToast(m)
+    }
     setBusy(null)
   }
 
@@ -179,7 +210,11 @@ export function Settings() {
         <p className="muted small">Alleen deze coördinaten gaan naar Open-Meteo, verder niets.</p>
       </Section>
 
-      <button className="btn primary wide" disabled={!!busy} onClick={() => run('save', () => saveSettings(s), 'Instellingen opgeslagen.')}>
+      <button className="btn primary wide" disabled={!!busy} onClick={() => run('save', async () => {
+        const problem = validateSettings(s)
+        if (problem) throw new Error(problem)
+        try { await saveSettings(s) } catch { throw new Error('Opslaan lukte niet. Controleer je internetverbinding en probeer het opnieuw.') }
+      }, 'Instellingen opgeslagen.')}>
         {busy === 'save' ? 'Opslaan…' : 'Instellingen opslaan'}
       </button>
 
@@ -198,7 +233,9 @@ export function Settings() {
           <input type="checkbox" checked={rules.footballProximity} onChange={(e) => setRules({ ...rules, footballProximity: e.target.checked })} />
           <span>Waarschuw bij een harde sessie vlak voor of na voetbal</span>
         </label>
-        <button className="btn primary" disabled={!!busy} onClick={() => run('rules', () => saveRules(rules), 'Regels opgeslagen.')}>Regels opslaan</button>
+        <button className="btn primary" disabled={!!busy} onClick={() => run('rules', async () => {
+          try { await saveRules(rules) } catch { throw new Error('Regels opslaan lukte niet. Probeer het opnieuw.') }
+        }, 'Regels opgeslagen.')}>Regels opslaan</button>
       </Section>
 
       <Section title="Account">
@@ -210,6 +247,7 @@ export function Settings() {
         <button className="btn" onClick={() => supabase.auth.signOut()}>Uitloggen</button>
       </Section>
       <p className="muted small">Versie {__APP_VERSION__}</p>
+      {toast && <div className={`toast tone-${toast[0]}`} role="status" onClick={() => setToast(null)}>{toast[1]}</div>}
     </section>
   )
 }
