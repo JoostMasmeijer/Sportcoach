@@ -24,12 +24,16 @@ const RUNNING = new Set([
   'JOGGING', 'CROSS_COUNTRY_RUNNING', 'ULTRARUNNING_RUNNING',
 ])
 const FOOTBALL = new Set(['SOCCER', 'FUTSAL'])
+const CYCLING = new Set(['CYCLING', 'ROAD_BIKING', 'MOUNTAIN_BIKING', 'INDOOR_CYCLING', 'GRAVEL_BIKING', 'E_BIKE', 'BIKING'])
+const WALKING = new Set(['WALKING', 'NORDIC_WALKING', 'HIKING'])
 
 export function mapSport(sport: string | null | undefined, detailed: string | null | undefined): Sport {
   const d = (detailed ?? '').toUpperCase()
   const s = (sport ?? '').toUpperCase()
   if (FOOTBALL.has(d) || FOOTBALL.has(s)) return 'football'
   if (RUNNING.has(d) || RUNNING.has(s)) return 'running'
+  if (CYCLING.has(d) || CYCLING.has(s)) return 'cycling'
+  if (WALKING.has(d) || WALKING.has(s)) return 'walking'
   return 'other'
 }
 

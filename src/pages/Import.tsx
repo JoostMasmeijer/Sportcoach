@@ -15,7 +15,7 @@ interface SportGroup { sportId: string; count: number; km: number; first: string
 
 const BATCH = 5
 const decoder = new TextDecoder()
-const CHOICE_LABEL: Record<Choice, string> = { running: 'Hardlopen', football: 'Voetbal', other: 'Overig', skip: 'Overslaan' }
+const CHOICE_LABEL: Record<Choice, string> = { running: 'Hardlopen', football: 'Voetbal', cycling: 'Fietsen', walking: 'Wandelen', other: 'Overig', skip: 'Overslaan' }
 
 function unzipAsync(data: Uint8Array): Promise<Unzipped> {
   return new Promise((resolve, reject) =>
@@ -124,7 +124,7 @@ export function Import() {
       {items && items.length > 0 && (
         <div className="card stack">
           <h2>2. Sporten controleren</h2>
-          <p className="muted small">Polar noemt sporten met een nummer. Kies per nummer wat het is. Twijfel je, kijk dan naar de datums en afstanden.</p>
+          <p className="muted small">Polar noemt sporten met een nummer. De bekende nummers staan al goed (1 hardlopen, 2 fietsen, 3 wandelen, 39 voetbal); controleer de rest aan de hand van datums en afstanden.</p>
           {groups.map((g) => (
             <div key={g.sportId} className="import-row">
               <div>

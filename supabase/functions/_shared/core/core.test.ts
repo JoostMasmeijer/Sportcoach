@@ -63,6 +63,8 @@ describe('polar mapping', () => {
     expect(mapSport('RUNNING', 'ROAD_RUNNING')).toBe('running')
     expect(mapSport('OTHER', 'SOCCER')).toBe('football')
     expect(mapSport('OTHER', 'WATERSPORTS_WATERSKI')).toBe('other')
+    expect(mapSport('CYCLING', 'ROAD_BIKING')).toBe('cycling')
+    expect(mapSport('OTHER', 'WALKING')).toBe('walking')
   })
   it('converts local start time with offset to UTC', () => {
     expect(polarStart('2026-03-10T08:30:00', 60)).toEqual({ utcIso: '2026-03-10T07:30:00.000Z', localDate: '2026-03-10' })
@@ -192,6 +194,13 @@ describe('session analysis and warnings', () => {
     expect(a.intensityClass).toBe('football')
     expect(a.warnings[0].code).toBe('complaint')
     expect(a.bottomLine).toMatch(/^Voetbal 90 min, gem\. \d+ bpm – klacht gemeld$/)
+  })
+
+  it('labels cycling and walking', () => {
+    const s = makeSeries(3600, () => 22, () => 125)
+    const a = analyzeSession(base({ session: coreFrom(s, 'cycling') , series: s }))
+    expect(a.intensityClass).toBe('other')
+    expect(a.bottomLine).toMatch(/^Fietsen 60 min, gem\. 125 bpm – genoteerd$/)
   })
 
   it('works without heart-rate data', () => {

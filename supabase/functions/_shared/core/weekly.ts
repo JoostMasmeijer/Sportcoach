@@ -1,6 +1,6 @@
 import { fmtKm, fmtNum, fmtPct } from './format.ts'
 import { addDays } from './metrics.ts'
-import type { IntensityClass, PlannedSession, Warning } from './types.ts'
+import type { IntensityClass, PlannedSession, Sport, Warning } from './types.ts'
 
 /** Monday (YYYY-MM-DD) of the ISO week containing `date`. */
 export function weekStart(date: string): string {
@@ -11,7 +11,7 @@ export function weekStart(date: string): string {
 
 export interface WeekSessionInput {
   localDate: string
-  sport: 'running' | 'football' | 'other'
+  sport: Sport
   durationS: number
   distanceM: number | null
   cardioLoad: number | null

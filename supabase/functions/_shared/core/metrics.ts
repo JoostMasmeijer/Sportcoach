@@ -65,7 +65,7 @@ export function classifyIntensity(
   session: SessionCore, series: Series | null, zoneSeconds: number[], planned: PlannedSession | null,
 ): IntensityClass {
   if (session.sport === 'football') return 'football'
-  if (session.sport === 'other') return 'other'
+  if (session.sport !== 'running') return 'other' // cycling, walking, other
   const total = zoneSeconds.reduce((a, b) => a + b, 0)
   const plannedClass: IntensityClass | null = planned
     ? (planned.type === 'long' ? 'easy' : (['easy', 'interval', 'tempo', 'race'] as string[]).includes(planned.type) ? planned.type as IntensityClass : null)
@@ -244,7 +244,8 @@ export function analyzeSession(input: AnalysisInput): SessionAnalysis {
 export function sessionBottomLine(
   session: SessionCore, cls: IntensityClass, dec: number | null, isEasy: boolean, plan: PlanMatch | null, warnings: Warning[],
 ): string {
-  const label = INTENSITY_LABEL[plan?.plannedType === 'long' ? 'long' : cls] ?? 'Training'
+  const sportLabel: Record<string, string> = { cycling: 'Fietsen', walking: 'Wandelen' }
+  const label = sportLabel[session.sport] ?? INTENSITY_LABEL[plan?.plannedType === 'long' ? 'long' : cls] ?? 'Training'
   const parts: string[] = []
   if (session.sport === 'running' && session.distanceM) parts.push(`${label} ${fmtKm(session.distanceM)} km`)
   else parts.push(`${label} ${Math.round(session.durationS / 60)} min`)

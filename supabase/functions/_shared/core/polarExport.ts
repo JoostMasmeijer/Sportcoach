@@ -12,7 +12,8 @@ type Json = any
 export const EXPORT_FILE_RE = /(^|\/)training-session[^/]*\.json$/i
 
 /** Default mapping of Polar Flow sport ids; the import screen lets the user confirm/override. */
-export const DEFAULT_EXPORT_SPORTS: Record<string, Sport | 'skip'> = { '1': 'running' }
+// Polar Flow sport ids (generic, same for every account).
+export const DEFAULT_EXPORT_SPORTS: Record<string, Sport | 'skip'> = { '1': 'running', '2': 'cycling', '3': 'walking', '39': 'football' }
 
 const num = (v: unknown): number | null => {
   const n = typeof v === 'string' ? Number(v) : (v as number)

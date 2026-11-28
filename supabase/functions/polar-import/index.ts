@@ -8,7 +8,7 @@ import type { MappedExercise } from '../_shared/core/polar.ts'
 
 const MAX_BATCH = 10
 const MAX_POINTS = 20_000
-const SPORTS = new Set(['running', 'football', 'other'])
+const SPORTS = new Set(['running', 'football', 'cycling', 'walking', 'other'])
 
 // deno-lint-ignore no-explicit-any
 function validate(m: any): m is MappedExercise {

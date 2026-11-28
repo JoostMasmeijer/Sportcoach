@@ -1,7 +1,7 @@
 // Shared domain types. Plain TypeScript only (no Deno/browser APIs) so the
 // same code runs in the app, in Edge Functions and in unit tests.
 
-export type Sport = 'running' | 'football' | 'other'
+export type Sport = 'running' | 'football' | 'cycling' | 'walking' | 'other'
 export type IntensityClass = 'easy' | 'interval' | 'tempo' | 'race' | 'football' | 'other'
 export type PlanType = 'easy' | 'long' | 'interval' | 'tempo' | 'race' | 'football' | 'rest' | 'other'
 export type Level = 'info' | 'warn' | 'alert'
