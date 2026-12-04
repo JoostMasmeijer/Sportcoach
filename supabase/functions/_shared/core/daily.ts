@@ -49,6 +49,8 @@ export interface DayInput {
   maxRunKm: number | null
   easyHr: [number, number] | null
   heatThresholdC: number
+  /** Active injury or illness: advice is about recovery, not training */
+  pause?: { kind: 'blessure' | 'ziek'; bodyPart: string | null; since: string } | null
 }
 
 export interface Suggestion { type: PlanType; distanceM: number | null; durationS: number | null; targetHrMin: number | null; targetHrMax: number | null; note: string }
@@ -68,7 +70,26 @@ const LABEL: Record<string, string> = {
 const km = (m: number) => String(Math.round(m / 500) / 2).replace('.', ',')
 const roundKm = (m: number) => Math.max(1000, Math.round(m / 500) * 500)
 
+function pauseAdvice(x: DayInput): DayAdvice {
+  const p = x.pause!
+  const days = Math.round((Date.parse(`${x.today}T12:00:00Z`) - Date.parse(`${p.since}T12:00:00Z`)) / 86_400_000)
+  const what = p.kind === 'ziek' ? 'ziek' : `blessure${p.bodyPart ? ` (${p.bodyPart})` : ''}`
+  const reasons: Reason[] = [{ tone: 'alert', text: `${p.kind === 'ziek' ? 'Ziek' : 'Blessure'} gemeld${days > 0 ? ` sinds ${days} dag${days === 1 ? '' : 'en'}` : ' vandaag'}.` }]
+  if (x.recovery?.status) reasons.push({ tone: x.recovery.status === 'green' ? 'ok' : 'warn', text: `Herstel vannacht: ${x.recovery.status === 'green' ? 'goed' : x.recovery.status === 'orange' ? 'half' : 'slecht'}.` })
+  if (x.planned && x.planned.type !== 'rest') reasons.push({ tone: 'warn', text: `Er staat nog een ${LABEL[x.planned.type]} gepland: zet die op rust.` })
+  return {
+    level: 2, tone: 'alert',
+    headline: p.kind === 'ziek' ? 'Herstellen: geen training' : `Herstellen van je ${p.bodyPart ?? 'blessure'}`,
+    summary: p.kind === 'ziek'
+      ? 'Rust tot je koortsvrij bent en je je weer goed voelt; begin daarna rustig.'
+      : `Geen training met je ${what}. Volg het advies van je fysio; meld je weer fit zodra je pijnvrij kunt wandelen en traplopen.`,
+    reasons,
+    suggestion: x.planned && x.planned.type !== 'rest' ? { type: 'rest', distanceM: null, durationS: null, targetHrMin: null, targetHrMax: null, note: `Rust vanwege ${what}.` } : null,
+  }
+}
+
 export function dayAdvice(x: DayInput): DayAdvice {
+  if (x.pause) return pauseAdvice(x)
   const reasons: Reason[] = []
   let level = 0 as 0 | 1 | 2
   const bump = (l: 1 | 2) => { if (l > level) level = l }

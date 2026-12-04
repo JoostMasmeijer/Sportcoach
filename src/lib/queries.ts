@@ -293,3 +293,35 @@ export async function setIntensityOverride(sessionId: string, value: string | nu
   if (error) throw error
   await recompute([sessionId])
 }
+
+// Injury / illness ----------------------------------------------------------------
+export interface HealthEvent { id: string; kind: 'blessure' | 'ziek'; body_part: string | null; started_on: string; ended_on: string | null; note: string | null }
+
+export async function getHealthEvents(): Promise<HealthEvent[]> {
+  const { data, error } = await supabase.from('health_events').select('id, kind, body_part, started_on, ended_on, note').order('started_on', { ascending: false }).limit(20)
+  if (error) throw error
+  return (data ?? []) as HealthEvent[]
+}
+
+export async function startHealthEvent(e: { kind: 'blessure' | 'ziek'; body_part: string | null; started_on: string; note: string | null }): Promise<void> {
+  const { data: u } = await supabase.auth.getSession()
+  const { error } = await supabase.from('health_events').insert({ ...e, user_id: u.session!.user.id })
+  if (error) throw error
+}
+
+export async function endHealthEvent(id: string, endedOn: string): Promise<void> {
+  const { error } = await supabase.from('health_events').update({ ended_on: endedOn }).eq('id', id)
+  if (error) throw error
+}
+
+/** Set all planned sessions from a date up to and including `to` to rest (keeps what was planned in the note). */
+export async function restPlanned(from: string, to: string, reason: string): Promise<number> {
+  const { data, error } = await supabase.from('planned_sessions').select('id, type, notes, distance_m').gte('date', from).lte('date', to).neq('type', 'rest')
+  if (error) throw error
+  for (const p of data ?? []) {
+    const was = `was ${p.type}${p.distance_m ? ` ${Math.round(Number(p.distance_m) / 100) / 10} km` : ''}`
+    const { error: e2 } = await supabase.from('planned_sessions').update({ type: 'rest', notes: `${p.notes ? `${p.notes} · ` : ''}${reason} (${was})` }).eq('id', p.id)
+    if (e2) throw e2
+  }
+  return data?.length ?? 0
+}

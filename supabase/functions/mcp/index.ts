@@ -164,8 +164,9 @@ function buildServer(db: SupabaseClient, userId: string) {
     const fbDates = Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((_, i) => fbDays.includes(i + 1))
     const guard = oneVariableGuard(prev.planned.map(toCore), planned.map(toCore), plan?.week_change ?? null)
     const recovery = must(await db.from('recovery_daily').select('date, status').gte('date', start).lte('date', addDays(start, 6))) as Json[]
+    const health = must(await db.from('health_events').select('kind, body_part, started_on, ended_on').or(`ended_on.is.null,ended_on.gte.${start}`)) as Json[]
     return ok({
-      week_start: start, summary: summarizeWeek(start, inputs),
+      week_start: start, injury_or_illness: health, summary: summarizeWeek(start, inputs),
       low_share_4w_signal: lowShareSignal(inputs, start, rules.lowShareMin)?.message ?? null,
       week_change: plan?.week_change ?? null, week_change_kind: plan?.week_change_kind ?? null,
       one_variable_guard: guard?.message ?? null,
@@ -274,7 +275,36 @@ function buildServer(db: SupabaseClient, userId: string) {
     return ok({ days, analysis: analyzeBreathing(br), sessions: br.filter((r) => r.breathing != null || r.inhalerBefore != null || r.complaint) })
   })
 
+  server.registerTool('get_health_status', {
+    title: 'Blessure of ziekte',
+    description: 'Current and recent injury/illness periods reported by the athlete (kind blessure/ziek, body part, since, ended). While one is active (no end date), do not plan training; focus on recovery and the physio\'s advice. Check this before planning.',
+    inputSchema: z.object({}), annotations: RO,
+  }, async () => {
+    const ev = must(await db.from('health_events').select('id, kind, body_part, started_on, ended_on, note').order('started_on', { ascending: false }).limit(20)) as Json[]
+    return ok({ active: ev.filter((e) => !e.ended_on || e.ended_on >= today()), recent: ev })
+  })
+
   // ---- write tools ----
+  server.registerTool('record_health_event', {
+    title: 'Blessure of ziekte vastleggen',
+    description: 'Start or end an injury/illness period when the athlete tells you about it. To start: kind + body_part (for an injury) + started_on. To end (athlete is fit again): id + ended_on. Confirm with the athlete before recording.',
+    inputSchema: z.object({
+      id: z.string().uuid().optional().describe('Existing period to end'),
+      kind: z.enum(['blessure', 'ziek']).optional(), body_part: z.string().max(100).optional(),
+      started_on: dateSchema.optional(), ended_on: dateSchema.optional(), note: z.string().max(1000).optional(),
+    }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, async ({ id, kind, body_part, started_on, ended_on, note }) => {
+    if (id) {
+      const patch: Json = {}
+      if (ended_on) patch.ended_on = ended_on
+      if (note) patch.note = note
+      return ok(must(await db.from('health_events').update(patch).eq('id', id).select('id, kind, body_part, started_on, ended_on').single()))
+    }
+    if (!kind) return fail('Give kind (blessure/ziek) to start a period, or id to end one.')
+    return ok(must(await db.from('health_events').insert({ user_id: userId, kind, body_part: body_part ?? null, started_on: started_on ?? today(), ended_on: ended_on ?? null, note: note ?? null }).select('id, kind, body_part, started_on').single()))
+  })
+
   server.registerTool('add_coach_note', {
     title: 'Coachnotitie vastleggen',
     description: 'Record advice, a decision or an observation so the next conversation can build on it. Use after giving advice or agreeing on something with the athlete. Write it in Dutch, self-contained, with the date context.',

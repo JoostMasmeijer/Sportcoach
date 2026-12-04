@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 
 const TABLES = [
   'settings', 'rules', 'polar_link', 'shoes', 'goals', 'sessions', 'session_metrics', 'session_log', 'session_laps',
-  'session_samples', 'recovery_daily', 'week_plans', 'planned_sessions', 'coach_profile', 'coach_profile_versions', 'coach_notes',
+  'session_samples', 'recovery_daily', 'week_plans', 'planned_sessions', 'coach_profile', 'coach_profile_versions', 'coach_notes', 'health_events',
 ] as const
 
 async function fetchAll(table: string): Promise<Record<string, unknown>[]> {

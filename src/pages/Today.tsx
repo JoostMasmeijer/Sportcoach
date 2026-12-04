@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom'
 import { RecoveryCard } from '../components/RecoveryCard'
 import { WeatherDetails } from '../components/WeatherDetails'
 import { LogSheet } from '../components/LogSheet'
+import { PauseSheet } from '../components/PauseSheet'
 import {
-  applySuggestion, getForecast, getWeekPlans, listRecovery, listSessions, refreshToday,
-  type Forecast, type PlannedRow, type RecoveryRow, type SessionRow,
+  applySuggestion, endHealthEvent, getForecast, getHealthEvents, getWeekPlans, listRecovery, listSessions, refreshToday, restPlanned,
+  type Forecast, type HealthEvent, type PlannedRow, type RecoveryRow, type SessionRow,
 } from '../lib/queries'
 import { getRules, getSettings, type SettingsRow } from '../lib/data'
 import { discussWithCoach, fmtDay, sessionTone, SPORT_LABEL, todayLocal } from '../lib/ui'
@@ -33,8 +34,12 @@ export function Today() {
   const [sheet, setSheet] = useState<SessionRow | null>(null)
   const [applied, setApplied] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
   const [err, setErr] = useState(false)
+  const [pause, setPause] = useState<HealthEvent | null>(null)
+  const [pauseSheet, setPauseSheet] = useState(false)
+  const [restDone, setRestDone] = useState<number | null>(null)
 
   const load = useCallback(async () => {
+    getHealthEvents().then((ev) => setPause(ev.find((e) => !e.ended_on || e.ended_on >= today) ?? null)).catch(() => {})
     const [r, w, s, st, ru] = await Promise.all([
       listRecovery(addDays(today, -28)),
       getWeekPlans([weekStart(today), weekStart(addDays(today, 1))]),
@@ -79,8 +84,9 @@ export function Today() {
       maxRunKm: rules.maxRunDistanceKm,
       easyHr: settings.easy_hr_min != null && settings.easy_hr_max != null ? [settings.easy_hr_min, settings.easy_hr_max] : null,
       heatThresholdC: rules.heatThresholdC,
+      pause: pause ? { kind: pause.kind, bodyPart: pause.body_part, since: pause.started_on } : null,
     })
-  }, [rec, settings, sessions, planned, main, wx, rules, today])
+  }, [rec, settings, sessions, planned, main, wx, rules, today, pause])
 
   const todayRec = rec?.find((r) => r.date === today)
   const loadNow = todayRec?.load_status ?? rec?.find((r) => r.load_status)?.load_status
@@ -96,13 +102,21 @@ export function Today() {
           <div className="advice-kicker">Advies voor vandaag</div>
           <div className="advice-head">{advice.headline}</div>
           <div className="advice-sum">{advice.summary}</div>
-          {advice.suggestion && main && (
+          {advice.suggestion && main && !pause && (
             <button className="btn primary wide" style={{ marginTop: 12, marginBottom: 0 }} disabled={applied === 'busy' || applied === 'done'} onClick={async () => {
               setApplied('busy')
               try { await applySuggestion(main.id, main.notes, advice.suggestion!); setApplied('done'); load() } catch { setApplied('error') }
             }}>{applied === 'done' ? 'Plan aangepast ✓' : applied === 'busy' ? 'Bezig…' : 'Pas mijn plan aan'}</button>
           )}
           {applied === 'error' && <p className="error">Aanpassen lukte niet.</p>}
+          {pause && (
+            <div className="stack" style={{ marginTop: 12 }}>
+              {restDone == null
+                ? <button className="btn" onClick={async () => { setRestDone(await restPlanned(today, addDays(weekStart(today), 6), `Rust vanwege ${pause.kind === 'ziek' ? 'ziekte' : `blessure${pause.body_part ? ` ${pause.body_part}` : ''}`}`)); load() }}>Trainingen van deze week op rust zetten</button>
+                : <p className="small" style={{ margin: 0 }}>{restDone} geplande training{restDone === 1 ? '' : 'en'} op rust gezet.</p>}
+              <button className="btn primary" onClick={async () => { await endHealthEvent(pause.id, today); setPause(null) }}>Ik ben weer fit</button>
+            </div>
+          )}
           <button className="btn ghost" style={{ paddingLeft: 0, marginTop: 4 }} onClick={() => setShowWhy(!showWhy)} aria-expanded={showWhy}>
             {showWhy ? 'Verberg waarom' : `Waarom? (${advice.reasons.length})`}
           </button>
@@ -114,7 +128,9 @@ export function Today() {
         </div>
       ) : <div className="card muted">Advies wordt berekend…</div>}
 
-      {last && !last.session_log && (
+      {!pause && <button className="btn ghost" style={{ marginTop: -6, marginBottom: 6, paddingLeft: 4 }} onClick={() => setPauseSheet(true)}>Blessure of ziek? Meld het hier</button>}
+
+      {last && !last.session_log && !pause && (
         <button className="card nudge" style={{ width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer' }} onClick={() => setSheet(last)}>
           <div><strong>Hoe ging je {SPORT_LABEL[last.sport].toLowerCase()} van {fmtDay(last.local_date, { weekday: 'long' })}?</strong>
             <div className="muted small">Ademhaling, pufje en klachten: 3 tikken.</div></div>
@@ -159,6 +175,7 @@ export function Today() {
         </div>
       )}
 
+      {pauseSheet && <PauseSheet onClose={() => setPauseSheet(false)} onSaved={() => load()} />}
       {sheet && <LogSheet session={sheet} onClose={() => setSheet(null)} onSaved={() => load()} />}
     </section>
   )
