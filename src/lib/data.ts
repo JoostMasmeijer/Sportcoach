@@ -16,11 +16,12 @@ export interface SettingsRow {
   inhaler_reminder_enabled: boolean
   inhaler_reminder_minutes: number
   morning_check_time: string | null
+  morning_check_mode: 'changes' | 'daily'
 }
 
 export const EMPTY_SETTINGS: SettingsRow = {
   hr_max: null, zones: null, easy_hr_min: null, easy_hr_max: null, location_name: null, latitude: null, longitude: null,
-  timezone: 'Europe/Amsterdam', football_days: [], inhaler_reminder_enabled: false, inhaler_reminder_minutes: 30, morning_check_time: null,
+  timezone: 'Europe/Amsterdam', football_days: [], inhaler_reminder_enabled: false, inhaler_reminder_minutes: 30, morning_check_time: null, morning_check_mode: 'changes',
 }
 
 export async function getSettings(): Promise<SettingsRow> {

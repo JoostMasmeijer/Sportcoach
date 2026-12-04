@@ -221,6 +221,9 @@ Maak een terugkerende training daarom één keer zelf aan in Polar Flow
 In **Ik → Meldingen** zet je pushmeldingen aan. Op de iPhone werkt
 dat alleen als je Coach vanaf je beginscherm opent. Je krijgt:
 - na elke nieuwe training een melding met de bottom line;
+- als je dat aanzet: een **ochtendcheck** (standaard 9:00) als je hartslag
+  's nachts of overdag, je HRV, je ademfrequentie of je slaap afwijkt van je
+  eigen normaal van de afgelopen 4 weken (of elke ochtend, als je dat kiest);
 - als je dat aanzet: een herinnering voor je pufje, een instelbaar aantal
   minuten vóór een geplande training (alleen als die training een tijd heeft).
 

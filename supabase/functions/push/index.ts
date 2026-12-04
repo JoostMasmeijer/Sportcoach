@@ -5,6 +5,9 @@
 import { admin, handle, HttpError, json, requireSecret, requireUser } from '../_shared/server.ts'
 import { pushConfigured, sendOnce, sendToUser, vapidPublicKey } from '../_shared/push.ts'
 import { localDateTime } from '../_shared/core/weather.ts'
+import { healthSignals, type HealthDay } from '../_shared/core/health.ts'
+import { refreshToday } from '../_shared/ingest.ts'
+import { addDays } from '../_shared/core/metrics.ts'
 
 const TYPE_NL: Record<string, string> = {
   easy: 'easy run', long: 'lange duurloop', interval: 'intervallen', tempo: 'tempoloop', race: 'wedstrijd', football: 'voetbal', other: 'training',
@@ -33,11 +36,45 @@ async function reminders() {
   return { sent }
 }
 
+// deno-lint-ignore no-explicit-any
+const toDay = (r: any): HealthDay => ({
+  date: r.date, status: r.status, nrStatus: r.nightly_recharge_status, hrv: r.hrv_avg_ms != null ? Number(r.hrv_avg_ms) : null,
+  nightHr: r.resting_hr, breathingRate: r.breathing_rate != null ? Number(r.breathing_rate) : null, sleepS: r.sleep_duration_s,
+  dayHrRest: r.day_hr_rest, loadStatus: r.load_status,
+})
+
+/** Morning health check at the user's chosen time (default mode: only when something changed). */
+async function morningChecks() {
+  const { data: users } = await admin.from('settings').select('user_id, timezone, morning_check_time, morning_check_mode').not('morning_check_time', 'is', null)
+  let sent = 0
+  for (const u of users ?? []) {
+    const now = localDateTime(new Date().toISOString(), u.timezone ?? 'Europe/Amsterdam')
+    const today = now.slice(0, 10)
+    const nowMin = Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16))
+    const [h, m] = String(u.morning_check_time).split(':').map(Number)
+    if (nowMin < h * 60 + m || nowMin > h * 60 + m + 25) continue
+    const { data: done } = await admin.from('notifications_sent').select('id').eq('user_id', u.user_id).eq('kind', 'morning').eq('ref', today).maybeSingle()
+    if (done) continue
+    // fresh data from Polar first
+    const { data: tok } = await admin.rpc('srv_get_polar_token', { p_user: u.user_id })
+    const t = (tok as { access_token: string }[])[0]
+    if (t) await refreshToday(u.user_id, t.access_token, today, true).catch((e) => console.error('morning refresh', e))
+    const { data: rows } = await admin.from('recovery_daily').select('*').eq('user_id', u.user_id).gte('date', addDays(today, -29)).order('date')
+    const all = (rows ?? []).map(toDay)
+    const h1 = healthSignals(all.find((d) => d.date === today) ?? null, all.find((d) => d.date === addDays(today, -1)) ?? null,
+      all.filter((d) => d.date < addDays(today, -1)))
+    if (!h1.changed && u.morning_check_mode !== 'daily') { await admin.from('notifications_sent').insert({ user_id: u.user_id, kind: 'morning', ref: today }); continue }
+    const body = h1.changed ? `${h1.signals.slice(0, 2).map((x) => x.text).join(' ')} ${h1.advice}` : h1.advice
+    if (await sendOnce(u.user_id, 'morning', today, { title: h1.title, body, url: '', tag: `morning-${today}` })) sent++
+  }
+  return sent
+}
+
 Deno.serve(handle(async (req) => {
   if (req.method === 'GET') return json({ publicKey: vapidPublicKey(), configured: pushConfigured() })
   if (req.method !== 'POST') throw new HttpError(405, 'method not allowed')
   const body = await req.clone().json().catch(() => ({}))
-  if (body.action === 'reminders') { requireSecret(req); return json(await reminders()) }
+  if (body.action === 'reminders') { requireSecret(req); const r = await reminders(); return json({ ...r, morning: await morningChecks().catch((e) => { console.error(e); return -1 }) }) }
   const userId = await requireUser(req)
   if (body.action === 'test') {
     const n = await sendToUser(userId, { title: 'Coach', body: 'Meldingen werken. Je krijgt een bericht na elke training.', url: '', tag: 'test' })

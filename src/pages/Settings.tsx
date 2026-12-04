@@ -224,7 +224,7 @@ export function Settings() {
       </Group>
 
       <Group title="Meldingen">
-        <Section icon="🔔" title="Meldingen" value={s.inhaler_reminder_enabled ? `pufje ${s.inhaler_reminder_minutes} min vooraf` : 'pufje uit'}>
+        <Section icon="🔔" title="Meldingen" value={[s.morning_check_time ? `ochtendcheck ${s.morning_check_time.slice(0, 5)}` : null, s.inhaler_reminder_enabled ? 'pufje' : null].filter(Boolean).join(' · ') || 'uit'}>
           <PushSection s={s} set={set} onMessage={onMessage} />
           {saveSettingsBtn}
         </Section>
