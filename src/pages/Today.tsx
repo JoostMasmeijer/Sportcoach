@@ -128,7 +128,15 @@ export function Today() {
         </div>
       ) : <div className="card muted">Advies wordt berekend…</div>}
 
-      {!pause && <button className="btn ghost" style={{ marginTop: -6, marginBottom: 6, paddingLeft: 4 }} onClick={() => setPauseSheet(true)}>Blessure of ziek? Meld het hier</button>}
+      {!pause && (
+        <button className="pause-card" onClick={() => setPauseSheet(true)}>
+          <span className="pause-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-45 12 12)" /><path d="M10 10l4 4M12 9.5v.01M9.5 12v.01M14.5 12v.01M12 14.5v.01" /></svg>
+          </span>
+          <span className="pause-text"><strong>Blessure of ziek?</strong><span>Meld het, dan past Coach je advies en plan aan.</span></span>
+          <span className="pause-chevron" aria-hidden="true">›</span>
+        </button>
+      )}
 
       {last && !last.session_log && !pause && (
         <button className="card nudge" style={{ width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer' }} onClick={() => setSheet(last)}>

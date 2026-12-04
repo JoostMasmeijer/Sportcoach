@@ -337,3 +337,13 @@ textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo
 .goal-chip .gk { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.85; }
 .goal-chip .gv { font-size: 1.15rem; font-weight: 800; color: var(--text); margin: 2px 0; }
 .goal-chip .gs { font-size: 0.85rem; color: var(--text); }
+
+/* ---- "Blessure of ziek?" entry ---- */
+.pause-card { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--warn-bar); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow); min-height: 64px; }
+.pause-card:active { background: var(--warn-bg); }
+.pause-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--warn-bg); color: var(--warn-fg); display: grid; place-items: center; flex: none; }
+.pause-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pause-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.pause-text span { font-size: 0.85rem; color: var(--muted); }
+.pause-chevron { font-size: 1.5rem; color: var(--warn-bar); flex: none; }

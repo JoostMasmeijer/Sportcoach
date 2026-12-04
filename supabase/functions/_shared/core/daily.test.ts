@@ -56,7 +56,7 @@ describe('day advice', () => {
     expect(t).toMatch(/graspollen/)
   })
   it('switches to recovery advice during an injury', () => {
-    const a = dayAdvice(base({ pause: { kind: 'blessure', bodyPart: 'knie', since: '2026-03-08' } }))
+    const a = dayAdvice(base({ pause: { kind: 'blessure', bodyPart: 'Knie', since: '2026-03-08' } }))
     expect(a.headline).toBe('Herstellen van je knie')
     expect(a.reasons[0].text).toBe('Blessure gemeld sinds 2 dagen.')
     expect(a.suggestion).toMatchObject({ type: 'rest', note: 'Rust vanwege blessure (knie).' })

@@ -71,7 +71,9 @@ const km = (m: number) => String(Math.round(m / 500) / 2).replace('.', ',')
 const roundKm = (m: number) => Math.max(1000, Math.round(m / 500) * 500)
 
 function pauseAdvice(x: DayInput): DayAdvice {
-  const p = x.pause!
+  const raw = x.pause!
+  const lower = (t: string | null) => (t ? t.charAt(0).toLowerCase() + t.slice(1) : t)
+  const p = { ...raw, bodyPart: lower(raw.bodyPart) }
   const days = Math.round((Date.parse(`${x.today}T12:00:00Z`) - Date.parse(`${p.since}T12:00:00Z`)) / 86_400_000)
   const what = p.kind === 'ziek' ? 'ziek' : `blessure${p.bodyPart ? ` (${p.bodyPart})` : ''}`
   const reasons: Reason[] = [{ tone: 'alert', text: `${p.kind === 'ziek' ? 'Ziek' : 'Blessure'} gemeld${days > 0 ? ` sinds ${days} dag${days === 1 ? '' : 'en'}` : ' vandaag'}.` }]
