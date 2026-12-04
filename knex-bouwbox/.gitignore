@@ -1,7 +1,0 @@
-node_modules
-dist
-public/pdfjs
-*.local
-
-# Public start catalogue (links only); the parent repo ignores *.csv
-!catalogus.csv
