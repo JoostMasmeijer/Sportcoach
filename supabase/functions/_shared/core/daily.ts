@@ -49,6 +49,8 @@ export interface DayInput {
   maxRunKm: number | null
   easyHr: [number, number] | null
   heatThresholdC: number
+  /** The planned training of today has already been done */
+  doneToday?: boolean
   /** Active injury or illness: advice is about recovery, not training */
   pause?: { kind: 'blessure' | 'ziek'; bodyPart: string | null; since: string } | null
 }
@@ -146,6 +148,15 @@ export function dayAdvice(x: DayInput): DayAdvice {
 
   const tone: Tone = level === 2 ? 'alert' : level === 1 ? 'warn' : 'ok'
   const hr = x.easyHr
+  if (x.doneToday) {
+    return {
+      level, tone: level ? 'warn' : 'ok', headline: 'Training gedaan: nu herstellen',
+      summary: level
+        ? 'Je lichaam gaf vanochtend al signalen. Houd de rest van de dag rustig, eet en drink goed en ga op tijd slapen.'
+        : 'Goed gedaan. Eet en drink goed en ga op tijd slapen; morgenochtend kijkt het advies opnieuw.',
+      reasons, suggestion: null,
+    }
+  }
   // No plan (or rest planned)
   if (!p || p.type === 'rest') {
     if (level === 0) return { level, tone: 'ok', headline: p ? 'Rustdag gepland' : 'Vrije dag', summary: p ? 'Je bent goed hersteld; geniet van je rustdag.' : `Niets gepland. Zin in iets? Hooguit 30–40 min rustig${hr ? ` (${hr[0]}–${hr[1]} bpm)` : ''}.`, reasons, suggestion: null }

@@ -347,3 +347,16 @@ textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo
 .pause-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .pause-text span { font-size: 0.85rem; color: var(--muted); }
 .pause-chevron { font-size: 1.5rem; color: var(--warn-bar); flex: none; }
+
+/* ---- Latest session card on Today ---- */
+.session-card { background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--info-bar); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.session-card.tone-ok { border-left-color: var(--ok-bar); }
+.session-card.tone-warn { border-left-color: var(--warn-bar); }
+.session-card.tone-alert { border-left-color: var(--alert-bar); }
+.session-card .advice-kicker { color: var(--muted); }
+.session-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.session-stats div { display: grid; }
+.session-stats b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.session-stats span { font-size: 0.75rem; color: var(--muted); }
+.session-note { margin-top: 10px; font-size: 0.95rem; }
+.logged { display: grid; place-items: center; min-height: 48px; color: var(--ok-fg); background: var(--ok-bg); border-radius: 12px; font-weight: 700; }

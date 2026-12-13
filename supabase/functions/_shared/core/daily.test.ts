@@ -62,6 +62,12 @@ describe('day advice', () => {
     expect(a.suggestion).toMatchObject({ type: 'rest', note: 'Rust vanwege blessure (knie).' })
   })
 
+  it('talks about recovery once today\'s training is done', () => {
+    const a = dayAdvice(base({ doneToday: true, recovery: { ...base().recovery!, status: 'red', nrStatus: 1 } }))
+    expect(a.headline).toBe('Training gedaan: nu herstellen')
+    expect(a.suggestion).toBeNull()
+  })
+
   it('caps distance at the personal limit and handles free days', () => {
     expect(dayAdvice(base({ maxRunKm: 6 })).suggestion).toMatchObject({ distanceM: 6000 })
     expect(dayAdvice(base({ planned: null })).headline).toBe('Vrije dag')

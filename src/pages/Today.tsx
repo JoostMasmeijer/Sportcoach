@@ -4,6 +4,7 @@ import { RecoveryCard } from '../components/RecoveryCard'
 import { WeatherDetails } from '../components/WeatherDetails'
 import { LogSheet } from '../components/LogSheet'
 import { PauseSheet } from '../components/PauseSheet'
+import { SessionSummaryCard } from '../components/SessionSummaryCard'
 import {
   applySuggestion, endHealthEvent, getForecast, getHealthEvents, getWeekPlans, listRecovery, listSessions, refreshToday, restPlanned,
   type Forecast, type HealthEvent, type PlannedRow, type RecoveryRow, type SessionRow,
@@ -85,11 +86,14 @@ export function Today() {
       easyHr: settings.easy_hr_min != null && settings.easy_hr_max != null ? [settings.easy_hr_min, settings.easy_hr_max] : null,
       heatThresholdC: rules.heatThresholdC,
       pause: pause ? { kind: pause.kind, bodyPart: pause.body_part, since: pause.started_on } : null,
+      doneToday: !!main && main.type !== 'rest' && sessions.some((x) => x.local_date === today && (main.type === 'football' ? x.sport === 'football' : x.sport === 'running')),
     })
   }, [rec, settings, sessions, planned, main, wx, rules, today, pause])
 
   const todayRec = rec?.find((r) => r.date === today)
   const loadNow = todayRec?.load_status ?? rec?.find((r) => r.load_status)?.load_status
+
+  const recent = last && (last.local_date === today || last.local_date === addDays(today, -1)) ? last : null
 
   if (err) return <section><h1>Vandaag</h1><p className="error">Gegevens laden lukte niet. Controleer je verbinding.</p></section>
 
@@ -97,12 +101,14 @@ export function Today() {
     <section>
       <h1>Vandaag</h1>
 
+      {recent && <SessionSummaryCard s={recent} when={recent.local_date === today ? 'vandaag' : 'gisteren'} onLog={() => setSheet(recent)} />}
+
       {advice ? (
         <div className={`advice-card ${advice.tone}`}>
           <div className="advice-kicker">Advies voor vandaag</div>
           <div className="advice-head">{advice.headline}</div>
           <div className="advice-sum">{advice.summary}</div>
-          {advice.suggestion && main && !pause && (
+          {advice.suggestion && main && !pause && advice.headline !== 'Training gedaan: nu herstellen' && (
             <button className="btn primary wide" style={{ marginTop: 12, marginBottom: 0 }} disabled={applied === 'busy' || applied === 'done'} onClick={async () => {
               setApplied('busy')
               try { await applySuggestion(main.id, main.notes, advice.suggestion!); setApplied('done'); load() } catch { setApplied('error') }
@@ -138,7 +144,7 @@ export function Today() {
         </button>
       )}
 
-      {last && !last.session_log && !pause && (
+      {last && !recent && !last.session_log && !pause && (
         <button className="card nudge" style={{ width: '100%', textAlign: 'left', font: 'inherit', cursor: 'pointer' }} onClick={() => setSheet(last)}>
           <div><strong>Hoe ging je {SPORT_LABEL[last.sport].toLowerCase()} van {fmtDay(last.local_date, { weekday: 'long' })}?</strong>
             <div className="muted small">Ademhaling, pufje en klachten: 3 tikken.</div></div>
@@ -169,7 +175,7 @@ export function Today() {
 
       {rec && <details className="card"><summary style={{ fontWeight: 700, cursor: 'pointer' }}>Herstel vannacht in detail</summary><div style={{ marginTop: 10 }}><RecoveryCard rows={rec} today={today} /></div></details>}
 
-      {last && (
+      {last && !recent && (
         <div className="card">
           <h2>Laatste training</h2>
           <Link className="row-link" to={`/sessies/${last.id}`}>
