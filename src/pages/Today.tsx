@@ -39,7 +39,7 @@ export function Today() {
   const [restDone, setRestDone] = useState<number | null>(null)
 
   const load = useCallback(async () => {
-    getHealthEvents().then((ev) => setPause(ev.find((e) => !e.ended_on || e.ended_on >= today) ?? null)).catch(() => {})
+    getHealthEvents().then((ev) => setPause(ev.find((e) => !e.ended_on || e.ended_on > today) ?? null)).catch(() => {})
     const [r, w, s, st, ru] = await Promise.all([
       listRecovery(addDays(today, -28)),
       getWeekPlans([weekStart(today), weekStart(addDays(today, 1))]),

@@ -277,11 +277,11 @@ function buildServer(db: SupabaseClient, userId: string) {
 
   server.registerTool('get_health_status', {
     title: 'Blessure of ziekte',
-    description: 'Current and recent injury/illness periods reported by the athlete (kind blessure/ziek, body part, since, ended). While one is active (no end date), do not plan training; focus on recovery and the physio\'s advice. Check this before planning.',
+    description: 'Current and recent injury/illness periods reported by the athlete (kind blessure/ziek, body part, since, ended_on = the day the athlete was fit again). While one is active (no end date), do not plan training; focus on recovery and the physio\'s advice. Check this before planning.',
     inputSchema: z.object({}), annotations: RO,
   }, async () => {
     const ev = must(await db.from('health_events').select('id, kind, body_part, started_on, ended_on, note').order('started_on', { ascending: false }).limit(20)) as Json[]
-    return ok({ active: ev.filter((e) => !e.ended_on || e.ended_on >= today()), recent: ev })
+    return ok({ active: ev.filter((e) => !e.ended_on || e.ended_on > today()), recent: ev })
   })
 
   // ---- write tools ----
