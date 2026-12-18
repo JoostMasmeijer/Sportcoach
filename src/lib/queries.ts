@@ -325,3 +325,28 @@ export async function restPlanned(from: string, to: string, reason: string): Pro
   }
   return data?.length ?? 0
 }
+
+// Coach memory ----------------------------------------------------------------------
+export interface Agreement { id: string; text: string; status: 'open' | 'done' | 'dropped'; review_on: string | null; source: string; created_at: string; closed_at: string | null }
+export interface CoachNote { id: string; created_at: string; type: string; text: string; source: string }
+
+export async function getCoachMemory(): Promise<{ agreements: Agreement[]; notes: CoachNote[] }> {
+  const [a, n] = await Promise.all([
+    supabase.from('coach_agreements').select('*').order('created_at', { ascending: false }),
+    supabase.from('coach_notes').select('id, created_at, type, text, source').order('created_at', { ascending: false }).limit(100),
+  ])
+  if (a.error) throw a.error
+  if (n.error) throw n.error
+  return { agreements: (a.data ?? []) as Agreement[], notes: (n.data ?? []) as CoachNote[] }
+}
+
+export async function addAgreement(text: string): Promise<void> {
+  const { data: u } = await supabase.auth.getSession()
+  const { error } = await supabase.from('coach_agreements').insert({ user_id: u.session!.user.id, text, source: 'user' })
+  if (error) throw error
+}
+
+export async function setAgreementStatus(id: string, status: Agreement['status']): Promise<void> {
+  const { error } = await supabase.from('coach_agreements').update({ status, closed_at: status === 'open' ? null : new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}

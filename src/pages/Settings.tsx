@@ -217,6 +217,10 @@ export function Settings() {
         <Section icon="👟" title="Schoenen" value="km-teller">
           <ShoesSection warnPct={rules.shoeWarnPct} onMessage={onMessage} />
         </Section>
+        <Section icon="✦" title="Wat de coach onthoudt" value="afspraken en notities">
+          <p className="muted small">Lopende afspraken (zelf afvinken of toevoegen) en alle notities die je coach heeft vastgelegd.</p>
+          <Link className="btn" to="/ik/coach">Bekijk en beheer</Link>
+        </Section>
         <Section icon="✎" title="Coachprofiel" value="voor de AI-coach">
           <p className="muted small">Je profiel voor de AI-coach (markdown). Alleen in je eigen database.</p>
           <Link className="btn" to="/ik/coachprofiel">Coachprofiel bewerken</Link>

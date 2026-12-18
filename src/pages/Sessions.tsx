@@ -6,6 +6,7 @@ import { fmtDay, sessionTone, SPORT_LABEL, todayLocal } from '../lib/ui'
 import { addDays } from '../../supabase/functions/_shared/core/metrics'
 import { weekStart } from '../../supabase/functions/_shared/core/weekly'
 import { fmtKm } from '../../supabase/functions/_shared/core/format'
+import { adherenceLabel } from '../../supabase/functions/_shared/core/adherence'
 
 const FILTERS = [['all', 'Alles'], ['running', 'Hardlopen'], ['football', 'Voetbal'], ['rest', 'Overig']] as const
 
@@ -49,6 +50,7 @@ export function Sessions({ embedded = false }: { embedded?: boolean } = {}) {
                       <div className="main">
                         <div className="title">{fmtDay(s.local_date)} · {SPORT_LABEL[s.sport]}</div>
                         <div className="sub">{s.session_metrics?.bottom_line ?? `${Math.round(s.duration_s / 60)} min`}</div>
+                        {(() => { const a = adherenceLabel(s.session_metrics?.plan_match ?? null); return a ? <div className={`adh ${a.ok ? 'ok' : 'no'}`}>{a.text}</div> : null })()}
                       </div>
                       <span className={`pill ${tone}`}>{tone === 'ok' ? 'oké' : tone === 'info' ? 'info' : 'let op'}</span>
                     </Link>

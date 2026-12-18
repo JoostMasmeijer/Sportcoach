@@ -3,7 +3,7 @@
 // withOAuthProtectedResource). Every query runs as the signed-in user, so Row
 // Level Security limits the coach to this user's data. Read-only, except the
 // explicit write tools (coach notes, week plan, coach profile, session log).
-import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import 'jsr:@supabase/functions-js@2/edge-runtime.d.ts'
 import { createMcpHandler, McpServer } from 'npm:@modelcontextprotocol/server@^2.0.0'
 import { pipeline } from 'npm:@supabase/middleware@1'
 import { withOAuthProtectedResource, withSupabase } from 'npm:@supabase/server@^1.6.0'
@@ -19,6 +19,7 @@ import { aqiLabel, localDateTime, pickAir, pickHour, pollenSummary, weatherAdvic
 import { airFor, forecastDay } from '../_shared/weather.ts'
 import type { PlannedSession, PlanType } from '../_shared/core/types.ts'
 import { analyzeBreathing, breathingRowFrom } from '../_shared/core/breathing.ts'
+import { adherenceMeter } from '../_shared/core/adherence.ts'
 import '../_shared/hooks.ts'
 
 // deno-lint-ignore no-explicit-any
@@ -86,9 +87,62 @@ function buildServer(db: SupabaseClient, userId: string) {
   const server = new McpServer({ name: 'coach', version: '1.0.0' })
   const RO = { readOnlyHint: true, openWorldHint: false }
 
+  server.registerTool('get_coach_brief', {
+    title: 'Coach-briefing (start hier)',
+    description: 'START EVERY CONVERSATION WITH THIS. One call with everything needed to coach consistently: the coach profile, open agreements (with status), any active injury/illness, goals, the last 14 days of sessions (compact), how well recent runs stuck to the plan, this week\'s plan and the latest recovery. Then fetch details with the other tools only when needed.',
+    inputSchema: z.object({}), annotations: RO,
+  }, async () => {
+    const from = addDays(today(), -14)
+    const [profile, agreements, health, goals, rows, notes, rec] = await Promise.all([
+      db.from('coach_profile').select('markdown, version, updated_at').maybeSingle(),
+      db.from('coach_agreements').select('id, text, status, review_on, created_at').eq('status', 'open').order('created_at'),
+      db.from('health_events').select('id, kind, body_part, started_on, ended_on, note').order('started_on', { ascending: false }).limit(5),
+      db.from('goals').select('distance_m, target_time_s, event_name, event_date, status, notes').eq('status', 'active'),
+      db.from('sessions').select(SESSION_COLS).gte('local_date', addDays(today(), -42)).order('start_time'),
+      db.from('coach_notes').select('created_at, type, text').order('created_at', { ascending: false }).limit(10),
+      db.from('recovery_daily').select('date, status, nightly_recharge_status, hrv_avg_ms, resting_hr, breathing_rate, sleep_duration_s, day_hr_rest, load_status').gte('date', addDays(today(), -3)).order('date', { ascending: false }),
+    ])
+    const sess = (rows.data ?? []) as Json[]
+    const adh = adherenceMeter(sess.map((x) => ({ localDate: x.local_date, sport: x.sport, distanceM: x.distance_m != null ? Number(x.distance_m) : null, planMatch: one(x.session_metrics)?.plan_match ?? null, complaint: one(x.session_log)?.complaint ?? null })))
+    const week = await planFor(db, weekStart(today()))
+    const activeHealth = ((health.data ?? []) as Json[]).filter((e) => !e.ended_on || e.ended_on > today())
+    return ok({
+      today: today(),
+      coach_profile: profile.data?.markdown ?? '',
+      open_agreements: agreements.data ?? [],
+      injury_or_illness_active: activeHealth,
+      goals: goals.data ?? [],
+      plan_adherence: { text: adh.text, over_plan_count: adh.over, hint: adh.hint },
+      this_week_plan: week,
+      latest_recovery: rec.data ?? [],
+      recent_notes: notes.data ?? [],
+      last_14_days: sess.filter((x) => x.local_date >= from).map((x) => compactSession(x)),
+    })
+  })
+
+  server.registerTool('set_agreement', {
+    title: 'Afspraak vastleggen of bijwerken',
+    description: 'Keep the list of running agreements with the athlete explicit (e.g. "max 9 km per run until the physio clears it", "no intervals for 2 weeks after the knee injury"). Add one with text (optionally review_on), or close one with id + status done/dropped. Agree on it with the athlete first; the athlete sees and can tick off this list in the app.',
+    inputSchema: z.object({
+      id: z.string().uuid().optional(), text: z.string().min(1).max(500).optional(),
+      status: z.enum(['open', 'done', 'dropped']).optional(), review_on: dateSchema.optional(),
+    }),
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  }, async ({ id, text, status, review_on }) => {
+    if (id) {
+      const patch: Json = {}
+      if (text) patch.text = text
+      if (review_on) patch.review_on = review_on
+      if (status) { patch.status = status; patch.closed_at = status === 'open' ? null : new Date().toISOString() }
+      return ok(must(await db.from('coach_agreements').update(patch).eq('id', id).select('id, text, status, review_on').single()))
+    }
+    if (!text) return fail('Give text to add an agreement, or id to update one.')
+    return ok(must(await db.from('coach_agreements').insert({ user_id: userId, text, review_on: review_on ?? null, source: 'coach' }).select('id, text, status, review_on').single()))
+  })
+
   server.registerTool('get_coach_profile', {
     title: 'Coachprofiel lezen',
-    description: 'Returns the athlete\'s coach profile (markdown): background, health notes, preferences and agreements. Call this FIRST in every conversation.',
+    description: 'Returns the athlete\'s coach profile (markdown): background, health notes and preferences. Usually already included in get_coach_brief.',
     inputSchema: z.object({}), annotations: RO,
   }, async () => {
     const p = must(await db.from('coach_profile').select('markdown, version, updated_at').maybeSingle()) as Json

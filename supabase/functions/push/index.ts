@@ -8,6 +8,8 @@ import { localDateTime } from '../_shared/core/weather.ts'
 import { healthSignals, type HealthDay } from '../_shared/core/health.ts'
 import { refreshToday } from '../_shared/ingest.ts'
 import { addDays } from '../_shared/core/metrics.ts'
+import { weekReview } from '../_shared/core/adherence.ts'
+import { weekStart } from '../_shared/core/weekly.ts'
 
 const TYPE_NL: Record<string, string> = {
   easy: 'easy run', long: 'lange duurloop', interval: 'intervallen', tempo: 'tempoloop', race: 'wedstrijd', football: 'voetbal', other: 'training',
@@ -70,11 +72,37 @@ async function morningChecks() {
   return sent
 }
 
+/** Sunday 20:00 (local): weekly review with a link to plan next week with the coach. */
+async function weeklyReviews() {
+  const { data: users } = await admin.from('settings').select('user_id, timezone')
+  let sent = 0
+  for (const u of users ?? []) {
+    const now = localDateTime(new Date().toISOString(), u.timezone ?? 'Europe/Amsterdam')
+    const today = now.slice(0, 10)
+    const dow = new Date(`${today}T12:00:00Z`).getUTCDay() // 0 = Sunday
+    const nowMin = Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16))
+    if (dow !== 0 || nowMin < 20 * 60 || nowMin > 20 * 60 + 25) continue
+    const start = weekStart(today)
+    const { data: plan } = await admin.from('week_plans').select('id').eq('user_id', u.user_id).eq('week_start', start).maybeSingle()
+    const { data: planned } = plan ? await admin.from('planned_sessions').select('date, type, session_id').eq('week_plan_id', plan.id) : { data: [] }
+    const { data: rows } = await admin.from('sessions').select('local_date, sport, distance_m, session_metrics(plan_match), session_log(complaint)').eq('user_id', u.user_id).gte('local_date', start).lte('local_date', today)
+    // deno-lint-ignore no-explicit-any
+    const one = (v: any) => (Array.isArray(v) ? v[0] ?? null : v ?? null)
+    // deno-lint-ignore no-explicit-any
+    const sessions = (rows ?? []).map((r: any) => ({ localDate: r.local_date, sport: r.sport, distanceM: r.distance_m != null ? Number(r.distance_m) : null, planMatch: one(r.session_metrics)?.plan_match ?? null, complaint: one(r.session_log)?.complaint ?? null }))
+    // deno-lint-ignore no-explicit-any
+    const plannedRows = (planned ?? []).map((p: any) => ({ date: p.date, type: p.type, done: !!p.session_id || sessions.some((x: any) => x.localDate === p.date && (p.type === 'football' ? x.sport === 'football' : x.sport === 'running')) }))
+    const r = weekReview(start, addDays(start, 6), plannedRows, sessions)
+    if (await sendOnce(u.user_id, 'week', start, { title: 'Je week in het kort', body: `${r.summary}. Tik om volgende week met je coach te plannen.`, url: 'training?weekafsluiting=1', tag: `week-${start}` })) sent++
+  }
+  return sent
+}
+
 Deno.serve(handle(async (req) => {
   if (req.method === 'GET') return json({ publicKey: vapidPublicKey(), configured: pushConfigured() })
   if (req.method !== 'POST') throw new HttpError(405, 'method not allowed')
   const body = await req.clone().json().catch(() => ({}))
-  if (body.action === 'reminders') { requireSecret(req); const r = await reminders(); return json({ ...r, morning: await morningChecks().catch((e) => { console.error(e); return -1 }) }) }
+  if (body.action === 'reminders') { requireSecret(req); const r = await reminders(); return json({ ...r, morning: await morningChecks().catch((e) => { console.error(e); return -1 }), week: await weeklyReviews().catch((e) => { console.error(e); return -1 }) }) }
   const userId = await requireUser(req)
   if (body.action === 'test') {
     const n = await sendToUser(userId, { title: 'Coach', body: 'Meldingen werken. Je krijgt een bericht na elke training.', url: '', tag: 'test' })

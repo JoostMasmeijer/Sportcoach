@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { SessionRow } from '../lib/queries'
 import { discussWithCoach, sessionTone, SPORT_LABEL, TYPE_LABEL } from '../lib/ui'
 import { fmtDuration, fmtKm, fmtPace } from '../../supabase/functions/_shared/core/format'
+import { adherenceLabel } from '../../supabase/functions/_shared/core/adherence'
 
 /** The analysis of the latest session, at the top of Today right after training. */
 export function SessionSummaryCard({ s, when, onLog }: { s: SessionRow; when: 'vandaag' | 'gisteren'; onLog: () => void }) {
@@ -18,7 +19,7 @@ export function SessionSummaryCard({ s, when, onLog }: { s: SessionRow; when: 'v
     <div className={`session-card tone-${tone}`}>
       <div className="row-between">
         <span className="advice-kicker">Je training van {when}</span>
-        {verdict && <span className={`pill ${tone}`}>{verdict}</span>}
+        {(() => { const a = adherenceLabel(m?.plan_match ?? null); return a ? <span className={`pill ${a.ok ? 'ok' : 'warn'}`}>{a.text}</span> : verdict ? <span className={`pill ${tone}`}>{verdict}</span> : null })()}
       </div>
       <div className="advice-head">{label}{s.distance_m ? ` ${fmtKm(s.distance_m)} km` : ` ${Math.round(s.duration_s / 60)} min`}</div>
 

@@ -13,6 +13,7 @@ import { Insights } from './pages/Insights'
 import { Training } from './pages/Training'
 import { CoachProfile } from './pages/CoachProfile'
 import { OAuthConsent } from './pages/OAuthConsent'
+import { CoachMemory } from './pages/CoachMemory'
 import { Settings } from './pages/Settings'
 import { Import } from './pages/Import'
 
@@ -33,6 +34,7 @@ function Routed() {
         <Route path="ik" element={<Settings />} />
         <Route path="import" element={<Import />} />
         <Route path="ik/coachprofiel" element={<CoachProfile />} />
+        <Route path="ik/coach" element={<CoachMemory />} />
         {/* old addresses */}
         <Route path="sessies" element={<Navigate to="/training?tab=sessies" replace />} />
         <Route path="week" element={<Navigate to="/training" replace />} />

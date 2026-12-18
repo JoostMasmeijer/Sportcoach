@@ -10,6 +10,8 @@ import { addDays } from '../../supabase/functions/_shared/core/metrics'
 import { lowShareSignal, summarizeWeek, weekStart, type WeekSessionInput } from '../../supabase/functions/_shared/core/weekly'
 import { analyzeBreathing, breathingRowFrom, MIN_LOGS } from '../../supabase/functions/_shared/core/breathing'
 import { LOAD_STATUS_NL } from '../../supabase/functions/_shared/core/daily'
+import { adherenceMeter } from '../../supabase/functions/_shared/core/adherence'
+import { toAdherence } from '../components/PlanKeeping'
 import { fmtNum, fmtPace } from '../../supabase/functions/_shared/core/format'
 import { DEFAULT_RULES, type RulesConfig } from '../../supabase/functions/_shared/core/rules'
 
@@ -126,6 +128,21 @@ export function Insights() {
         {PERIODS.map(([w, l]) => <button key={w} className={weeks === w ? 'on' : ''} onClick={() => setWeeks(w)}>{l}</button>)}
       </div>
       {!rows ? <p className="muted">Laden…</p> : <>
+        {(() => {
+          const adh = (rows ?? []).map(toAdherence)
+          const m = adherenceMeter(adh, 8)
+          const planned = adh.filter((x) => x.sport === 'running' && x.planMatch).slice(-8)
+          return (
+            <Insight title={m.text} term="afspraken nakomen · afstand en duur binnen 10 % van het plan" sub={m.hint ?? 'Je houdt je goed aan wat je met je coach hebt afgesproken.'}
+              tone={m.tone === 'info' ? 'info' : m.tone} spark={planned.map((x) => x.planMatch!.distanceDiffPct ?? 0)}>
+              <ul className="list">{planned.slice().reverse().map((x, i) => (
+                <li key={i} className="row-between" style={{ padding: '6px 0' }}><span>{short(x.localDate)} · {x.distanceM ? `${fmtNum(x.distanceM / 1000, 1)} km` : ''}</span>
+                  <span className={`adh ${x.planMatch!.verdict === 'binnen plan' ? 'ok' : 'no'}`}>{x.planMatch!.verdict === 'binnen plan' ? 'binnen plan ✓' : `${x.planMatch!.distanceDiffPct != null ? `${x.planMatch!.distanceDiffPct > 0 ? '+' : ''}${Math.round(x.planMatch!.distanceDiffPct)} %` : x.planMatch!.verdict} ✗`}</span></li>
+              ))}</ul>
+            </Insight>
+          )
+        })()}
+
         <Insight title={d.fit.title} term="aerobe efficiëntie · tempo bij je rustige hartslag" sub={d.fit.sub} tone={d.fit.tone} spark={d.eff.map((p) => p.y)} invert>
           <p className="muted small" style={{ margin: 0 }}>Tempo van rustige runs met een gemiddelde hartslag tussen {band[0] ?? '…'} en {band[1] ?? '…'} bpm. Hoger in de grafiek is sneller.</p>
           <div className="legend"><span><i className="swatch s1" style={{ borderRadius: '50%' }} />rustige run</span><span><i className="swatch hollow" />warm (&gt; {rules.heatThresholdC} °C)</span></div>

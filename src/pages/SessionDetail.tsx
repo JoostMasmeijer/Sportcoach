@@ -10,6 +10,7 @@ import { getSettings } from '../lib/data'
 import { discussWithCoach, fmtDay, fmtTime, sessionTone, SPORT_LABEL, TYPE_LABEL } from '../lib/ui'
 import { fmtDuration, fmtKm, fmtNum, fmtPace } from '../../supabase/functions/_shared/core/format'
 import { resolveZones } from '../../supabase/functions/_shared/core/zones'
+import { adherenceLabel } from '../../supabase/functions/_shared/core/adherence'
 import type { Zone } from '../../supabase/functions/_shared/core/types'
 
 const EMPTY_LOG: LogRow = { feeling: null, breathing: null, inhaler_before: null, complaint: null, complaint_location: null, note: null }
@@ -104,7 +105,7 @@ export function SessionDetail() {
 
         {m?.plan_match && (
           <div className="card">
-            <h2>Plan en werkelijkheid</h2>
+            <div className="row-between"><h2>Plan en werkelijkheid</h2>{(() => { const a = adherenceLabel(m.plan_match); return a ? <span className={`pill ${a.ok ? 'ok' : 'warn'}`}>{a.text}</span> : null })()}</div>
             <p style={{ margin: 0 }}><strong>{m.plan_match.verdict}</strong> · gepland {TYPE_LABEL[m.plan_match.plannedType] ?? m.plan_match.plannedType}
               {m.plan_match.plannedDistanceM ? `, ${fmtKm(m.plan_match.plannedDistanceM)} km` : ''}
               {m.plan_match.distanceDiffPct != null ? ` (${m.plan_match.distanceDiffPct > 0 ? '+' : ''}${fmtNum(m.plan_match.distanceDiffPct, 0)} %)` : ''}</p>

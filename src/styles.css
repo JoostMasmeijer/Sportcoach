@@ -360,3 +360,16 @@ textarea.md { min-height: 50vh; font-family: ui-monospace, SFMono-Regular, Menlo
 .session-stats span { font-size: 0.75rem; color: var(--muted); }
 .session-note { margin-top: 10px; font-size: 0.95rem; }
 .logged { display: grid; place-items: center; min-height: 48px; color: var(--ok-fg); background: var(--ok-bg); border-radius: 12px; font-weight: 700; }
+
+/* ---- Plan keeping ---- */
+.keep-card { border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; background: var(--info-bg); color: var(--text); }
+.keep-card.tone-ok { background: var(--ok-bg); } .keep-card.tone-warn { background: var(--warn-bg); }
+.keep-dots { display: inline-flex; gap: 4px; }
+.keep-dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.keep-dots i.ok { background: var(--ok-bar); } .keep-dots i.no { background: var(--warn-bar); }
+.card.highlight { border: 2px solid var(--accent); }
+.agreement { align-items: flex-start; }
+.agreement input { margin-top: 3px; }
+.adh { font-size: 0.78rem; font-weight: 700; }
+.adh.ok { color: var(--ok-fg); } .adh.no { color: var(--warn-fg); }
+.note-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
